@@ -1,8 +1,16 @@
-# Unit tests for the `task` plugin.
+﻿# Unit tests for the `task` plugin.
 #
-#   powershell -File tests/Test-Plugin.ps1
+#   powershell -File tests/Test-Plugin.ps1              failures and totals only
+#   powershell -File tests/Test-Plugin.ps1 -Detailed    every case, by section
 #
 # Plain PowerShell: Pester is not assumed to be installed. Exits 1 on any failure.
+#
+# Quiet is the default because the agent is what runs this suite, and 65 passing
+# lines tell it nothing it can act on. CI passes -Detailed, where a full log is
+# worth having. Everything goes to the output stream, never to the host, so a
+# caller can filter it.
+
+param([switch] $Detailed)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
@@ -11,26 +19,33 @@ $script:Passed = 0
 $script:Failed = 0
 $script:Skipped = 0
 
+function Write-Section {
+    param([string] $Name)
+
+    if ($Detailed) { Write-Output $Name }
+}
+
 function Test-Case {
     param([string] $Name, [scriptblock] $Body)
 
     try {
         & $Body
         $script:Passed++
-        Write-Host "  PASS  $Name"
+        if ($Detailed) { Write-Output "  PASS  $Name" }
     }
     catch {
         $script:Failed++
-        Write-Host "  FAIL  $Name"
-        Write-Host "        $($_.Exception.Message)"
+        Write-Output "  FAIL  $Name"
+        Write-Output "        $($_.Exception.Message)"
     }
 }
 
 function Skip-Case {
     param([string] $Name, [string] $Reason)
 
+    # A skip always prints: it is the one line that says a case did not run.
     $script:Skipped++
-    Write-Host "  SKIP  $Name ($Reason)"
+    Write-Output "  SKIP  $Name ($Reason)"
 }
 
 function Assert-True {
@@ -74,7 +89,7 @@ function Get-SkillFrontmatter {
 
 $skillNames = @('task', 'next-task', 'clean-tasks', 'init')
 
-Write-Host 'plugin manifest'
+Write-Section 'plugin manifest'
 
 Test-Case 'plugin.json declares the plugin as `task`' {
     $manifest = Get-JsonFile '.claude-plugin/plugin.json'
@@ -84,7 +99,7 @@ Test-Case 'plugin.json declares the plugin as `task`' {
     Assert-True (-not [string]::IsNullOrWhiteSpace($manifest.author.name)) 'author.name must be set'
 }
 
-Write-Host 'marketplace manifest'
+Write-Section 'marketplace manifest'
 
 Test-Case 'marketplace.json lists the plugin at the repository root' {
     $marketplace = Get-JsonFile '.claude-plugin/marketplace.json'
@@ -98,7 +113,7 @@ Test-Case 'marketplace.json lists the plugin at the repository root' {
     Assert-Equal './' $entries[0].source 'entry source'
 }
 
-Write-Host 'skills'
+Write-Section 'skills'
 
 foreach ($name in $skillNames) {
     $skill = $name
@@ -114,7 +129,7 @@ Test-Case 'the task skill takes the task name as an argument' {
     Assert-True ($body -match '\$ARGUMENTS') 'skills/task/SKILL.md must reference $ARGUMENTS'
 }
 
-Write-Host 'protocol carried over from AGENTS.md'
+Write-Section 'protocol carried over from AGENTS.md'
 
 Test-Case 'every status name survives in the task skill' {
     $body = Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw
@@ -143,7 +158,7 @@ Test-Case 'clean-tasks keeps its two guards' {
     Assert-True ($body -match 'never') 'clean-tasks must keep the "never on your own" guard'
 }
 
-Write-Host 'the plugin replaces docs/tasks/AGENTS.md'
+Write-Section 'the plugin replaces docs/tasks/AGENTS.md'
 
 Test-Case 'docs/tasks/AGENTS.md is deleted' {
     Assert-True (-not (Test-Path (Join-Path $root 'docs/tasks/AGENTS.md'))) 'docs/tasks/AGENTS.md still exists'
@@ -154,7 +169,7 @@ Test-Case 'no living file names AGENTS.md as the rules' {
     # the files a reader is sent to for the rules may not.
     # The plugin's own README is exempt: it says there is no AGENTS.md, which is
     # the point.
-    $living = @((Join-Path $root 'docs/tasks/README.md'))
+    $living = @((Join-Path $root 'docs/tasks/README.md'), (Join-Path $root 'CLAUDE.md'))
 
     $hits = @(Select-String -Path $living -Pattern 'AGENTS\.md' |
         ForEach-Object { "$($_.Filename):$($_.LineNumber)" })
@@ -172,7 +187,7 @@ Test-Case 'no living file names AGENTS.md as the rules' {
 }
 
 $script:ConfigDefaults = @{ create_branch = $true; create_pull_request = $false
-                            squash_on_merge = $true }
+                            squash_on_merge = $true; commit_state_changes = $true }
 $script:ConfigOptionKeys = @('type', 'title', 'description', 'required', 'default',
                              'options', 'multiple', 'sensitive', 'min', 'max')
 
@@ -199,7 +214,7 @@ function Get-TaskConfig {
     throw 'the frontmatter has no closing delimiter'
 }
 
-Write-Host 'heading-derived task ids'
+Write-Section 'heading-derived task ids'
 
 function Get-TaskSlug {
     param([string] $Heading)
@@ -330,15 +345,15 @@ Test-Case 'a heading that cannot make a slug is rejected' {
     Assert-True (-not (Test-TaskSlug ('x' * 61))) 'a slug longer than 60 characters must be rejected'
 }
 
-Write-Host 'plugin configuration'
+Write-Section 'plugin configuration'
 
 
-Test-Case 'the manifest declares all three configuration options' {
+Test-Case 'the manifest declares all four configuration options' {
     $manifest = Get-JsonFile '.claude-plugin/plugin.json'
     Assert-True ($null -ne $manifest.userConfig) 'plugin.json must declare userConfig'
 
     foreach ($pair in @(@('create_branch', $true), @('create_pull_request', $false),
-                        @('squash_on_merge', $true))) {
+                        @('squash_on_merge', $true), @('commit_state_changes', $true))) {
         $option = $manifest.userConfig.($pair[0])
         Assert-True ($null -ne $option) "userConfig.$($pair[0]) is missing"
         Assert-Equal 'boolean' $option.type "type of $($pair[0])"
@@ -361,6 +376,7 @@ Test-Case 'no userConfig option carries a key Claude Code would reject' {
 Test-Case 'the protocol states the keys, the layers and the precedence' {
     $body = Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw
     foreach ($rule in @('create_branch', 'create_pull_request', 'squash_on_merge',
+                        'commit_state_changes',
                         'Tasks.md', '${user_config.', 'frontmatter', 'recedence')) {
         Assert-True ($body -match [regex]::Escape($rule)) "the configuration section must state '$rule'"
     }
@@ -370,6 +386,21 @@ Test-Case 'the protocol states that a key is a ceiling, not a default' {
     $body = Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw
     Assert-True ($body -match 'ceiling') 'the ceiling reading is missing'
     Assert-True ($body -match 'contradiction') 'the create_pull_request without create_branch case is missing'
+}
+
+Test-Case 'the protocol states both sides of commit_state_changes' {
+    # The key is only useful if both readings are written down: what a status-only
+    # change is, and what carries it when it is not its own commit.
+    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    Assert-True ($body -match 'status-only') 'the protocol must say what a status-only change is'
+    Assert-True ($body -match 'next\s+commit\s+that\s+has\s+content') 'the protocol must say what carries the change when it is not its own commit'
+    Assert-True ($body -match '(?s)Lazy branches.{0,600}commit_state_changes') 'Lazy branches must say a status change alone is not something to commit'
+    Assert-True ($body -match '(?s)in_progress.{0,200}commit_state_changes') 'planned -> in_progress must make the commit on main conditional'
+}
+
+Test-Case 'commit_state_changes off never rewrites what is already committed' {
+    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    Assert-True ($body -match 'reset,\s+amended\s+or\s+force-pushed') 'the protocol must forbid collapsing a commit that is already made'
 }
 
 Test-Case 'the branch path survives the rewrite' {
@@ -499,20 +530,22 @@ Test-Case 'the sections the other skills point at still exist' {
 
 Test-Case 'configuration is read from the frontmatter over the defaults' {
     $cases = @(
-        @{ Name = 'no frontmatter';  Text = "# Task Backlog`n`ntext";                       Branch = $true;  Pr = $false; Squash = $true },
-        @{ Name = 'branch off';      Text = "---`ncreate_branch: false`n---`n# Backlog";    Branch = $false; Pr = $false; Squash = $true },
-        @{ Name = 'request on';      Text = "---`ncreate_pull_request: true`n---`n";        Branch = $true;  Pr = $true;  Squash = $true },
-        @{ Name = 'squash off';      Text = "---`nsquash_on_merge: false`n---`n# Backlog";  Branch = $true;  Pr = $false; Squash = $false },
-        @{ Name = 'both set';        Text = "---`ncreate_branch: false`ncreate_pull_request: true`n---`n"; Branch = $false; Pr = $true; Squash = $true },
-        @{ Name = 'all three set';   Text = "---`ncreate_branch: true`ncreate_pull_request: false`nsquash_on_merge: false`n---`n"; Branch = $true; Pr = $false; Squash = $false },
-        @{ Name = 'unknown key';     Text = "---`nwhatever: 3`n---`n";                      Branch = $true;  Pr = $false; Squash = $true },
-        @{ Name = 'not at the top';  Text = "# Backlog`n`n---`nsquash_on_merge: false`n---`n"; Branch = $true; Pr = $false; Squash = $true }
+        @{ Name = 'no frontmatter';  Text = "# Task Backlog`n`ntext";                       Branch = $true;  Pr = $false; Squash = $true;  State = $true },
+        @{ Name = 'branch off';      Text = "---`ncreate_branch: false`n---`n# Backlog";    Branch = $false; Pr = $false; Squash = $true;  State = $true },
+        @{ Name = 'request on';      Text = "---`ncreate_pull_request: true`n---`n";        Branch = $true;  Pr = $true;  Squash = $true;  State = $true },
+        @{ Name = 'squash off';      Text = "---`nsquash_on_merge: false`n---`n# Backlog";  Branch = $true;  Pr = $false; Squash = $false; State = $true },
+        @{ Name = 'state off';       Text = "---`ncommit_state_changes: false`n---`n";      Branch = $true;  Pr = $false; Squash = $true;  State = $false },
+        @{ Name = 'both set';        Text = "---`ncreate_branch: false`ncreate_pull_request: true`n---`n"; Branch = $false; Pr = $true; Squash = $true; State = $true },
+        @{ Name = 'all four set';    Text = "---`ncreate_branch: true`ncreate_pull_request: false`nsquash_on_merge: false`ncommit_state_changes: false`n---`n"; Branch = $true; Pr = $false; Squash = $false; State = $false },
+        @{ Name = 'unknown key';     Text = "---`nwhatever: 3`n---`n";                      Branch = $true;  Pr = $false; Squash = $true;  State = $true },
+        @{ Name = 'not at the top';  Text = "# Backlog`n`n---`nsquash_on_merge: false`n---`n"; Branch = $true; Pr = $false; Squash = $true; State = $true }
     )
     foreach ($case in $cases) {
         $config = Get-TaskConfig $case.Text
         Assert-Equal $case.Branch $config['create_branch'] "create_branch with $($case.Name)"
         Assert-Equal $case.Pr $config['create_pull_request'] "create_pull_request with $($case.Name)"
         Assert-Equal $case.Squash $config['squash_on_merge'] "squash_on_merge with $($case.Name)"
+        Assert-Equal $case.State $config['commit_state_changes'] "commit_state_changes with $($case.Name)"
     }
 }
 
@@ -528,12 +561,13 @@ Test-Case 'this project states its own configuration' {
     Assert-True ($text.TrimStart() -match '^---') 'docs/tasks/Tasks.md must open with the configuration frontmatter'
 
     $config = Get-TaskConfig $text
-    foreach ($key in @('create_branch', 'create_pull_request', 'squash_on_merge')) {
+    foreach ($key in @('create_branch', 'create_pull_request', 'squash_on_merge',
+                       'commit_state_changes')) {
         Assert-True ($config[$key] -is [bool]) "$key must be a boolean"
     }
 }
 
-Write-Host 'the init skill'
+Write-Section 'the init skill'
 
 function Get-TemplatePath {
     param([string] $Name)
@@ -555,6 +589,7 @@ Test-Case 'the backlog template is a valid backlog' {
     Assert-Equal $true $config['create_branch'] 'the template default for create_branch'
     Assert-Equal $false $config['create_pull_request'] 'the template default for create_pull_request'
     Assert-Equal $true $config['squash_on_merge'] 'the template default for squash_on_merge'
+    Assert-Equal $true $config['commit_state_changes'] 'the template default for commit_state_changes'
 
     foreach ($status in @('draft', 'planning', 'planned', 'in_progress', 'in_review',
                           'changes_requested', 'approved', 'done', 'cancelled')) {
@@ -577,14 +612,35 @@ Test-Case 'the template and this project do not drift' {
                           'changes_requested', 'approved', 'done', 'cancelled',
                           'create_branch', 'create_pull_request')) {
         Assert-True ($template -match [regex]::Escape($shared)) "the template is missing '$shared'"
-        Assert-True ($mine -match [regex]::Escape($shared)) "this project's Tasks.md is missing '$shared'"
     }
+    foreach ($key in @('create_branch', 'create_pull_request')) {
+        Assert-True ($mine -match [regex]::Escape($key)) "this project's Tasks.md is missing '$key'"
+    }
+
+    # The template states the statuses because a new project's backlog is the only
+    # thing its reader has. This project has the plugin installed, so its own
+    # Tasks.md points at the protocol instead of repeating it. Drift here is the
+    # preamble growing its own copy of the statuses back; the brackets on the
+    # entries are the mirror, and another case checks those.
+    Assert-True ($mine -match [regex]::Escape('skills/task/SKILL.md')) "this project's Tasks.md must point at the protocol for the statuses"
+
+    $restated = @()
+    $mineLines = $mine -split "`r?`n"
+    for ($i = 0; $i -lt $mineLines.Count; $i++) {
+        if ($mineLines[$i] -match '^##\s+Backlog') { break }
+        foreach ($status in @('draft', 'planning', 'planned', 'in_progress', 'in_review',
+                              'changes_requested', 'approved', 'cancelled')) {
+            if ($mineLines[$i] -match [regex]::Escape($status)) { $restated += "line $($i + 1): $status" }
+        }
+    }
+    Assert-True ($restated.Count -eq 0) "this project's Tasks.md restates the statuses instead of pointing at them ($($restated -join '; '))"
 
     # The template states every key; a project need not. An omitted key falls back
     # to the human's own answer and then to the default, so leaving out one that
     # decides nothing here - squash_on_merge with create_branch: false - is a legal
     # state, not drift. What would be drift is a key the template never names.
     Assert-True ($template -match 'squash_on_merge') 'the template is missing squash_on_merge'
+    Assert-True ($template -match 'commit_state_changes') 'the template is missing commit_state_changes'
 
     $lines = ($mine -split "`r?`n")
     Assert-Equal '---' $lines[0].Trim() "this project's Tasks.md must open with the frontmatter"
@@ -668,7 +724,7 @@ Test-Case 'a How to review section is never an empty heading' {
         Assert-True ($m.Groups[1].Value.Trim().Length -gt 0) "$($file.Name) has a How to review heading with nothing under it"
     }
 }
-Write-Host 'kinds and the heading prefix'
+Write-Section 'kinds and the heading prefix'
 
 $script:TaskKinds = @('feature', 'bug', 'task')
 
@@ -821,7 +877,7 @@ Test-Case 'a heading prefix matches its task file kind' {
     }
 }
 
-Write-Host 'the status decides whether a plan is required'
+Write-Section 'the status decides whether a plan is required'
 
 Test-Case 'the protocol states both routes out of draft, and both are human only' {
     $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
@@ -874,7 +930,7 @@ Test-Case 'the backlog template documents the kinds and the plan-skipping route'
     Assert-True ($text -match 'no\s+prefix') 'the template must state the default kind'
     Assert-True ($text -match 'with\s+no\s+plan') 'the template must say planned with no plan means implement it'
 }
-Write-Host 'the GitHub build'
+Write-Section 'the GitHub build'
 
 $script:WorkflowPath = '.github/workflows/build.yml'
 
@@ -915,7 +971,45 @@ Test-Case 'the README says the tests also run in CI' {
     Assert-True ($readme -match [regex]::Escape('tests/Test-Plugin.ps1')) 'README.md must document the test command'
     Assert-True ($readme -match [regex]::Escape($script:WorkflowPath)) "README.md must name $script:WorkflowPath"
 }
-Write-Host 'claude plugin validate'
+Write-Section 'the repository tells an agent where things are'
+
+$script:ClaudeMdPath = 'CLAUDE.md'
+
+Test-Case 'a root CLAUDE.md names the test command and the source of truth' {
+    $path = Join-Path $root $script:ClaudeMdPath
+    Assert-True (Test-Path $path) 'CLAUDE.md is missing from the repository root'
+    $text = (Get-Content $path -Raw) -replace "`r`n", "`n"
+
+    Assert-True ($text -match 'Test-Plugin\.ps1') 'CLAUDE.md must name the test command'
+    Assert-True ($text -match '-Detailed') 'CLAUDE.md must name the switch that prints every case'
+    Assert-True ($text -match [regex]::Escape('skills/task/SKILL.md')) 'CLAUDE.md must point at the protocol as the single source of truth'
+    Assert-True ($text -match [regex]::Escape('.claude-plugin/plugin.json')) 'CLAUDE.md must name where the version is bumped'
+}
+
+Test-Case 'CLAUDE.md says where things are, not what the rules are' {
+    # The audit that produced this file found the protocol restated in five
+    # places. CLAUDE.md must not become a sixth: it names files, never statuses.
+    $text = Get-Content (Join-Path $root $script:ClaudeMdPath) -Raw
+    $statuses = @('draft', 'planning', 'planned', 'in_progress', 'in_review',
+                  'changes_requested', 'approved', 'cancelled')
+    $named = @($statuses | Where-Object { $text -match [regex]::Escape($_) })
+    Assert-True ($named.Count -eq 0) "CLAUDE.md states the status $($named -join ', '), which skills/task/SKILL.md owns alone"
+}
+
+Test-Case 'the suite is quiet unless asked, and writes to the output stream' {
+    $text = (Get-Content (Join-Path $root 'tests/Test-Plugin.ps1') -Raw) -replace "`r`n", "`n"
+    # Assembled, because the literal would otherwise be in the file it forbids.
+    $host_write = 'Write' + '-Host'
+
+    Assert-True ($text -match [regex]::Escape('param([switch] $Detailed)')) 'the suite must take a -Detailed switch'
+    Assert-True (-not ($text -match $host_write)) 'the suite must write to the output stream, so that a caller can filter it'
+    Assert-True ($text -match [regex]::Escape('Write-Output "passed')) 'the totals line must print whether or not -Detailed was passed'
+
+    $readme = Get-Content (Join-Path $root 'README.md') -Raw
+    Assert-True ($readme -match '-Detailed') 'README.md must document the switch'
+}
+
+Write-Section 'claude plugin validate'
 
 $claude = Get-Command claude -ErrorAction SilentlyContinue
 if ($claude) {
@@ -928,8 +1022,8 @@ else {
     Skip-Case 'claude plugin validate passes' 'claude is not on PATH'
 }
 
-Write-Host ''
-Write-Host "passed $script:Passed, failed $script:Failed, skipped $script:Skipped"
+Write-Output ''
+Write-Output "passed $script:Passed, failed $script:Failed, skipped $script:Skipped"
 
 if ($script:Failed -gt 0) { exit 1 }
 exit 0

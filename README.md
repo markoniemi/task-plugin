@@ -77,13 +77,14 @@ and review at `in_review` is a human's for every kind.
 
 ## Configuration
 
-The plugin asks for three values when you enable it, and `/config` shows them:
+The plugin asks for four values when you enable it, and `/config` shows them:
 
 | Key | Default | What it decides |
 | :- | :- | :- |
 | `create_branch` | `true` | A task may have its own branch. Off: every task is committed on `main`. |
 | `create_pull_request` | `false` | Reaching `in_review` pushes the branch and opens a pull request on GitHub, or a merge request on GitLab. The host then does the merging. |
 | `squash_on_merge` | `true` | Merging a task branch squashes it into one commit on `main`, with a message written to your project's own conventions. Off: the merge is a fast-forward. |
+| `commit_state_changes` | `true` | A status change is a commit of its own, which is what tells a second agent that a task is taken. Off: it rides on the next commit that has content, so a task with a branch lands as one commit. |
 
 Those answers are per user, so a project states its own in YAML frontmatter at the
 top of its `docs/tasks/Tasks.md`, which wins over them:
@@ -93,6 +94,7 @@ top of its `docs/tasks/Tasks.md`, which wins over them:
 create_branch: true
 create_pull_request: false
 squash_on_merge: true
+commit_state_changes: true
 ---
 ```
 
@@ -104,6 +106,12 @@ remote; the plugin picks the tool from that remote.
 `squash_on_merge` governs only the merge the agent runs itself — a task branch
 with no request. With no branch nothing is merged, and with a request the host
 merges, squashes and deletes by its own repository settings.
+
+`commit_state_changes` is about bookkeeping commits. On, every status change is
+one; a task with a branch therefore lands as the state commit plus the merge. Off,
+a status-only change waits for the next commit that has content — the branch's
+first commit — and the squash leaves a single commit on `main`. Nothing already
+committed is ever reset or amended to collapse it.
 
 The squashed commit's message is not templated: the agent writes it as it writes
 any commit in your repository, describing the change rather than naming the task.
@@ -119,6 +127,11 @@ powershell -File tests/Test-Plugin.ps1
 Plain PowerShell, no Pester. It checks the two manifests, the four skills'
 frontmatter, that the protocol's statuses and rules survived, that no `AGENTS.md` is
 left behind, and that `claude plugin validate` passes.
+
+It prints failures and a totals line, and nothing else: the agent is what runs it,
+and a list of passing cases tells it nothing it can act on. `-Detailed` prints
+every case under its section heading, which is what CI runs and what a human
+watching a run wants.
 
 The same command runs on every push and pull request, from
 `.github/workflows/build.yml`, on a Windows runner because the suite is Windows

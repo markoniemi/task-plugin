@@ -75,6 +75,7 @@ The top of `Tasks.md` carries this project's answers, as YAML frontmatter:
 create_branch: true
 create_pull_request: false
 squash_on_merge: true
+commit_state_changes: true
 ---
 ```
 
@@ -83,6 +84,7 @@ squash_on_merge: true
 | `create_branch` | `true` | A task may have its own branch. Off: everything is committed on `main`. |
 | `create_pull_request` | `false` | Reaching `in_review` opens a pull request on GitHub, or a merge request on GitLab, instead of leaving the branch to be read locally. On: the host does the merging, and the AI only checks that it happened. |
 | `squash_on_merge` | `true` | Merging a task branch squashes it into one commit on `main`, named after the backlog heading. Off: the merge is a fast-forward and every commit of the task stays. |
+| `commit_state_changes` | `true` | Each status change is a commit of its own. Off: a status-only change waits for the next commit that has content, so a task with a branch leaves one commit on `main` rather than two. |
 
 The first two are ceilings rather than defaults: `create_branch: false` takes the
 branch away from every task, whatever else is written down. Omit a key and the
@@ -93,6 +95,12 @@ AI reads these keys itself; edit them and the next task follows them.
 `create_branch: false` nothing is merged, and with `create_pull_request: true`
 GitHub or GitLab merges, squashes and deletes the branch by that repository's own
 settings. In both cases the key changes nothing.
+
+`commit_state_changes` is about the AI's bookkeeping commits, not about the work.
+On, moving a task to `in_progress` is a commit on `main` by itself — which is how
+a second AI working the same backlog sees that the task is taken. Off, that change
+waits and the branch's first real commit carries it. Nothing already committed is
+reset or amended either way.
 
 `create_pull_request: true` needs `create_branch: true`, and it needs `gh` or
 `glab` on `PATH` and authenticated for the `origin` remote.
@@ -132,8 +140,10 @@ seeing the change work, written by whoever implemented it. Start there rather th
 with the diff. Nothing records whether you followed it - moving the task to
 `approved` is the whole signal.
 
-**What lands on `main`.** With `squash_on_merge` on, a task becomes one commit,
-and its message is written to this project's own conventions — the AI reads the
+**What lands on `main`.** With `squash_on_merge` on, the work becomes one commit —
+plus one for each status change the AI committed on the way, unless
+`commit_state_changes` is off, in which case the first is the only one. Its
+message is written to this project's own conventions — the AI reads the
 existing history the way it would for any commit. The plugin imposes no format, so
 a project that wants a fixed one (Conventional Commits, a ticket prefix, a line
 limit) writes it down in its own instructions file — `CLAUDE.md` or whatever this

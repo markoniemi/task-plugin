@@ -130,13 +130,14 @@ whole life of the task. Keep the mirror in step, in both directions:
 
 ## Configuration
 
-Three keys decide what the transitions may do. All three are booleans.
+Four keys decide what the transitions may do. All four are booleans.
 
 | Key | Default | What it decides |
 | :- | :- | :- |
 | `create_branch` | `true` | A task may have its own branch. |
 | `create_pull_request` | `false` | Reaching `in_review` opens a request on the host. |
 | `squash_on_merge` | `true` | Merging a task branch squashes it into one commit. |
+| `commit_state_changes` | `true` | A status change is a commit of its own. |
 
 Precedence for each key, highest first:
 
@@ -147,13 +148,15 @@ Precedence for each key, highest first:
    create_branch: true
    create_pull_request: false
    squash_on_merge: true
+   commit_state_changes: true
    ---
    ```
 
 2. The value the human gave Claude Code for this plugin: `create_branch` is
    `${user_config.create_branch}`, `create_pull_request` is
-   `${user_config.create_pull_request}` and `squash_on_merge` is
-   `${user_config.squash_on_merge}`.
+   `${user_config.create_pull_request}`, `squash_on_merge` is
+   `${user_config.squash_on_merge}` and `commit_state_changes` is
+   `${user_config.commit_state_changes}`.
 3. The defaults in the table above.
 
 An unknown key in that frontmatter is ignored. A value that is neither `true` nor
@@ -169,6 +172,21 @@ performs itself**, in `approved` → `done` with a branch and no request, and it
 decides nothing anywhere else: with no branch nothing is merged, and with a
 request the host merges and squashes by its own settings.
 
+`commit_state_changes` is not a ceiling either. It decides whether a **status-only
+change** — a task file's `status` and the brackets that mirror it, and nothing
+else — is a commit of its own:
+
+* On, the default: commit it when you make it. That commit is what tells another
+  agent working the same backlog that the task is taken.
+* Off: do not commit it by itself. Leave it and let the next commit that has
+  content carry it, which with a branch is the branch's first commit, so the
+  squash leaves one commit on `main` instead of two. When nothing else is left to
+  commit and the change is still uncommitted, commit it then — on the branch when
+  the work lives there, where the merge collapses it anyway.
+
+Off never means rewriting history: a status change already committed stays its own
+commit, and nothing is reset, amended or force-pushed to collapse it.
+
 `create_pull_request: true` together with `create_branch: false` is a
 contradiction: there is no branch to open a request from. Report it and stop
 rather than resolving it either way.
@@ -177,7 +195,10 @@ rather than resolving it either way.
 
 With `create_branch` on, the branch is not made when a task reaches
 `in_progress`. It is made at the first moment there is **something to commit**:
-create the branch named in `branch:`, switch to it, and commit there.
+create the branch named in `branch:`, switch to it, and commit there. With
+`commit_state_changes` off a status change alone is not something to commit, so
+the first commit on the branch is the one that carries it (see
+**Configuration**).
 
 A task that turns out to write no code — a decision record — therefore never
 creates a branch at all, and reaching `done` has nothing to merge. That is why
@@ -196,7 +217,9 @@ chooses which. Do not set either yourself.
 file: the steps, and any open question a human must answer. Set `planned` and stop;
 a human verifies the plan.
 
-**`planned` → `in_progress`** — set `in_progress` and commit it on `main`. A
+**`planned` → `in_progress`** — set `in_progress`, and commit it on `main` when
+`commit_state_changes` is on; with that key off the change waits for the first
+commit that has content (see **Configuration**). A
 `# Implementation Plan` section in the task file is one a human verified; its
 absence means the human waived the plan. Either way, implement it — never go back
 and write a plan for a task a human set to `planned` without one.

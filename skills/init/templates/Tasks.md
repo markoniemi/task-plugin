@@ -2,6 +2,7 @@
 create_branch: true
 create_pull_request: false
 squash_on_merge: true
+commit_state_changes: true
 ---
 
 # Task Backlog
@@ -14,8 +15,11 @@ The frontmatter above is this project's configuration. `create_branch` decides
 whether a task may have its own branch; `create_pull_request` decides whether
 reaching `in_review` opens a pull request on GitHub, or a merge request on GitLab;
 `squash_on_merge` decides whether merging a task branch squashes it into one
-commit. The first two are ceilings: `false` takes the thing away from every task,
-whatever else is written down. Edit them here and the next task follows them.
+commit; `commit_state_changes` decides whether a status change is a commit of its
+own, and off means it rides on the next commit that has content, so a task with a
+branch becomes one commit on `main`. The first two are ceilings: `false` takes the
+thing away from every task, whatever else is written down. Edit them here and the
+next task follows them.
 
 Entry format: `### [<kind>: ]<short title> [<status>, <priority>]` plus a short
 explanation. Once the AI has created the task file, it adds a `file: <link>` line
