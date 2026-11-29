@@ -1,6 +1,7 @@
 ---
 create_branch: true
 create_pull_request: false
+squash_on_merge: true
 commit_state_changes: false
 ---
 
@@ -31,24 +32,10 @@ Priorities are `high` | `medium` | `low`.
 
 - when tasks workflow and plugin/skill implementation, a powerpoint presentation would be nice
 
-### not-done status [done, high]
-
-file: [not-done-status.md](not-done-status.md)
-
-Need a status stating that task is not implemented or the implementation reverted. What is the corresponding state in jira? Status means that task file can deleted, branch and commits removed and no need to update docs when task is deleted.
- 
-### audit context [done, high]
-
-file: [audit-context.md](audit-context.md)
-
-1. run audit context and write results to a file,
-2. create a plan to fix findings,
-3. review plan
-4. fix findings
-
 ### reduce skill files [planning, low]
 
 - skill files are long, is there something that can be removed?
+- use ponytail to reduce?
 
 ### commit state changes [draft, medium]
 
@@ -59,18 +46,6 @@ file: [audit-context.md](audit-context.md)
 file: [state-for-plan-review.md](state-for-plan-review.md)
 
 - ai moves task from planning to planned. Running /next-task starts that task. Would it be safer if there was some state for plan review, and human change state to planned?
-
-### squash before push [done, medium]
-
-file: [squash-before-push.md](squash-before-push.md)
-
-currently task plugin creates one commit for task state change and then creates branch. After completing the task, branch is squashed and merged to main. however this creates two commits. is it possible to config that when pull request is false and branch is merged locally, also to state change commit is squashed? does this require a new config item?
-
-### publish dir [cancelled, high]
-
-file: [publish-dir.md](publish-dir.md)
-
-repo contains files that should not be publish with plugin. move plugin files to plugins dir and publish it.
 
 ### use agents [planning, low]
 
