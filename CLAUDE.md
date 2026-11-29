@@ -26,6 +26,7 @@ change. Nothing in `.idea/` is worth exploring.
 | `skills/next-task`, `clean-tasks`, `init` | the skills that load them |
 | `skills/init/templates/` | what a new project gets; must stand alone |
 | `docs/tasks/README.md` | the human's view of the same pipeline |
+| `docs/UseCases.md` | the three deployments, and who reads the state in each |
 | `README.md` | the plugin's own front page and its configuration table |
 | `tests/Test-Plugin.ps1` | the guards that keep all of the above in step |
 | `.claude-plugin/plugin.json` | `version`, bumped with every change |

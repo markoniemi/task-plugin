@@ -1,7 +1,7 @@
 {
   "name": "task",
   "displayName": "task",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "A backlog-to-branch task protocol: a human writes down what should happen, the agent plans it, implements it on a branch, and the human verifies and merges.",
   "author": {
     "name": "Marko Niemi",
@@ -33,7 +33,7 @@
     "commit_state_changes": {
       "type": "boolean",
       "title": "Commit each status change on its own",
-      "description": "Whether a change to a task's status is a commit of its own. Off means it waits for the next commit that has content, so a task with a branch becomes one commit on main.",
+      "description": "Whether a change to a task's status is a commit of its own, and with it where the state lives. On: the commit is made when the change is, and the task file and backlog stay on main. Off: it waits for the next commit that has content, so a task with a branch becomes one commit on main, and its state lives on that branch until the merge.",
       "default": true
     }
   }

@@ -84,7 +84,7 @@ commit_state_changes: true
 | `create_branch` | `true` | A task may have its own branch. Off: everything is committed on `main`. |
 | `create_pull_request` | `false` | Reaching `in_review` opens a pull request on GitHub, or a merge request on GitLab, instead of leaving the branch to be read locally. On: the host does the merging, and the AI only checks that it happened. |
 | `squash_on_merge` | `true` | Merging a task branch squashes it into one commit on `main`, named after the backlog heading. Off: the merge is a fast-forward and every commit of the task stays. |
-| `commit_state_changes` | `true` | Each status change is a commit of its own. Off: a status-only change waits for the next commit that has content, so a task with a branch leaves one commit on `main` rather than two. |
+| `commit_state_changes` | `true` | Each status change is a commit of its own, and the task file and its brackets live on `main`. Off: a status-only change waits for the next commit that has content, so a task with a branch leaves one commit on `main` rather than two, and its state lives on that branch until the merge. |
 
 The first two are ceilings rather than defaults: `create_branch: false` takes the
 branch away from every task, whatever else is written down. Omit a key and the
@@ -101,6 +101,14 @@ On, moving a task to `in_progress` is a commit on `main` by itself — which is 
 a second AI working the same backlog sees that the task is taken. Off, that change
 waits and the branch's first real commit carries it. Nothing already committed is
 reset or amended either way.
+
+It also decides **where** the bookkeeping lives, which is what you notice in
+practice. On, the task file and its brackets stay on `main` and the branch carries
+work only: this file's backlog is current whatever is in flight, and you set
+`approved` on `main`, where you already are. Off, they travel with the work, so
+`main` says `planned` for a task that is really `in_review`, and you set
+`approved` on the branch you reviewed — which is correct as long as you are the
+only one reading. An unattended agent reading this backlog needs the key on.
 
 `create_pull_request: true` needs `create_branch: true`, and it needs `gh` or
 `glab` on `PATH` and authenticated for the `origin` remote.

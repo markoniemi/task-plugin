@@ -16,8 +16,10 @@ whether a task may have its own branch; `create_pull_request` decides whether
 reaching `in_review` opens a pull request on GitHub, or a merge request on GitLab;
 `squash_on_merge` decides whether merging a task branch squashes it into one
 commit; `commit_state_changes` decides whether a status change is a commit of its
-own, and off means it rides on the next commit that has content, so a task with a
-branch becomes one commit on `main`. The first two are ceilings: `false` takes the
+own, and with it where the task file and these brackets live. Off means the change
+rides on the next commit that has content and the state travels with the work, so
+a task with a branch becomes one commit on `main` and this backlog is stale until
+the merge. The first two are ceilings: `false` takes the
 thing away from every task, whatever else is written down. Edit them here and the
 next task follows them.
 

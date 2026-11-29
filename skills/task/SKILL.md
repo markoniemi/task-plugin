@@ -128,6 +128,37 @@ whole life of the task. Keep the mirror in step, in both directions:
   it. Once the branch exists its name is fixed, so report the mismatch and stop
   rather than renaming a branch or leaving the two out of step.
 
+Which copy of those two files is the state, `main`'s or a branch's, is
+**Where the state lives**.
+
+## Where the state lives
+
+A status is written in two places — the task file's frontmatter and the brackets
+that mirror it — and `commit_state_changes` decides which branch holds them:
+
+| | Where the task file and its brackets live | `main` is current |
+| :- | :- | :- |
+| `commit_state_changes: true` | on `main`, always | yes, at every transition |
+| `commit_state_changes: false` | with the work, on the branch while it exists | no — stale from `in_progress` until the merge |
+
+With the key on the branch carries **work only**: it never writes `Tasks.md` or
+a task file, so the bookkeeping happens on `main` — switch to `main`, write the
+status, commit, and switch back to the branch. Two live branches therefore never
+collide over `Tasks.md`, and the merge has nothing to resolve there. Anything
+else under `docs/tasks/`, its `README.md` included, is ordinary documentation and
+travels with the work. `## How to review` and `## Result` are part of the task
+file, so they are written on `main` too, while the work they describe sits on the
+branch.
+
+With the key off nothing writes `docs/tasks/` on `main` between `in_progress`
+and the merge in `approved` → `done`, and that merge is what brings `main` up to
+date. There is no mid-task mirror commit on `main`.
+
+**Reading it.** `main` is the state. A session standing on the task's own branch
+with the key off is already reading that branch, which needs no rule. Nothing
+reads *another* branch's task file: do not go looking for one, and never treat
+the more recently written of two copies as the true one.
+
 ## Configuration
 
 Four keys decide what the transitions may do. All four are booleans.
@@ -184,6 +215,12 @@ else — is a commit of its own:
   commit and the change is still uncommitted, commit it then — on the branch when
   the work lives there, where the merge collapses it anyway.
 
+The key decides a second thing along with that: **where** the bookkeeping lives
+(see **Where the state lives**). The two belong together because a second reader
+needs both at once — a commit it can see, in the branch it reads. An unattended
+agent working the same backlog therefore needs the key on, which is why it
+defaults on.
+
 Off never means rewriting history: a status change already committed stays its own
 commit, and nothing is reset, amended or force-pushed to collapse it.
 
@@ -195,10 +232,13 @@ rather than resolving it either way.
 
 With `create_branch` on, the branch is not made when a task reaches
 `in_progress`. It is made at the first moment there is **something to commit**:
-create the branch named in `branch:`, switch to it, and commit there. With
-`commit_state_changes` off a status change alone is not something to commit, so
-the first commit on the branch is the one that carries it (see
-**Configuration**).
+create the branch named in `branch:`, switch to it, and commit there.
+
+What that first commit holds depends on `commit_state_changes`. With the key on
+the status change is already committed on `main`, so the branch's first commit is
+work and the branch never writes `Tasks.md` or a task file. With the key off a status
+change alone is not something to commit, so the branch's first commit is the one
+that carries it (see **Configuration** and **Where the state lives**).
 
 A task that turns out to write no code — a decision record — therefore never
 creates a branch at all, and reaching `done` has nothing to merge. That is why
@@ -219,7 +259,7 @@ a human verifies the plan.
 
 **`planned` → `in_progress`** — set `in_progress`, and commit it on `main` when
 `commit_state_changes` is on; with that key off the change waits for the first
-commit that has content (see **Configuration**). A
+commit that has content (see **Configuration** and **Where the state lives**). A
 `# Implementation Plan` section in the task file is one a human verified; its
 absence means the human waived the plan. Either way, implement it — never go back
 and write a plan for a task a human set to `planned` without one.
@@ -241,7 +281,9 @@ is no branch. With `create_pull_request` on, push the branch, open the request a
 now — add its URL to the task file as a `pr:` line under the frontmatter, and set
 `in_review`.
 
-Either way, append a `## How to review` section to the task file first - a handful
+Either way, append a `## How to review` section to the task file first — on
+`main` with `commit_state_changes` on, so write it there and leave the branch
+alone (see **Where the state lives**). A handful
 of steps in whichever of these shapes fits the change: how to reach the screen and
 what to look at, the exact command and the output to expect, or what to read in
 what order and the command that proves it. Write steps you have run; a step you
@@ -255,10 +297,14 @@ request on the host. Nothing tracks whether they did: the status reaching
 `changes_requested`.
 
 **`changes_requested` → `in_review`** — fix what the review asked for where the work
-lives, the task branch or `main`, commit, and set `in_review`. An open request
-picks the new commits up when the branch is pushed.
+lives, the task branch or `main`, and commit. Then set `in_review` where the state
+lives, which with `commit_state_changes` on is `main`
+(see **Where the state lives**). An open request picks the new commits up when
+the branch is pushed.
 
-**`approved` → `done`** — how the work lands depends on what was permitted:
+**`approved` → `done`** — how the work lands depends on what was permitted. With
+`commit_state_changes` off, this merge is also what brings `main`'s copy of the
+task file and its brackets up to date (see **Where the state lives**):
 
 * No branch, or a branch `branch:` names that was never made: there is nothing to
   merge, so `squash_on_merge` decides nothing. Set `done` and mirror it.

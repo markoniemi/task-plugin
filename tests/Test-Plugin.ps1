@@ -537,10 +537,81 @@ Test-Case 'the sections the other skills point at still exist' {
     # from this file and from the other three skills.
     $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
     foreach ($section in @('Task files', 'Kinds', 'Creating a task', 'Backlog mirror',
-                           'Configuration', 'Lazy branches', 'Transitions')) {
+                           'Where the state lives', 'Configuration', 'Lazy branches',
+                           'Transitions')) {
         $found = $body -match ('(?m)^##\s+' + [regex]::Escape($section) + '\s*$')
         Assert-True $found "the protocol lost its '$section' section"
     }
+}
+
+Write-Section 'where the state lives'
+
+function Get-ProtocolSection {
+    param([string] $Name)
+
+    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    $found = [regex]::Match($body, '(?s)\n##\s+' + [regex]::Escape($Name) + '\s*\n(.*?)(?=\n##\s)')
+    if (-not $found.Success) { return '' }
+    return $found.Groups[1].Value
+}
+
+Test-Case 'the protocol states both homes and what picks between them' {
+    $section = Get-ProtocolSection 'Where the state lives'
+    Assert-True ($section.Length -gt 0) 'the protocol has no Where the state lives section'
+    Assert-True ($section -match 'commit_state_changes') 'the section must name the key that picks between the homes'
+    Assert-True ($section -match '(?m)^\|\s*`commit_state_changes: true`\s*\|\s*on\s+`main`') 'the key on must put the state on main'
+    Assert-True ($section -match '(?m)^\|\s*`commit_state_changes: false`\s*\|\s*with the work, on the branch') 'the key off must put the state with the work'
+    Assert-True ($section -match 'never\s+writes\s+`Tasks\.md`\s+or\s+a\s+task\s+file') 'with the key on the branch must leave the state files alone'
+    # The rule protects the two state files, not the directory: a task may change
+    # docs/tasks/README.md as work, and this one does.
+    Assert-True (-not ($section -match 'never\s+(touches|writes)\s+`docs/tasks/`')) 'the rule must not forbid the whole directory'
+}
+
+Test-Case 'the reader rule leaves a reader nothing to guess' {
+    # The hole this closed was a tool reading main, finding a stale status and
+    # starting the same work twice. A rule that needs guessing reopens it, and so
+    # does sending the reader off to compare copies.
+    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    $section = Get-ProtocolSection 'Where the state lives'
+    Assert-True ($section -match '`main`\s+is\s+the\s+state') 'the reader rule must start from main'
+    Assert-True (-not ($body -match '(?i)most\s+recent\s+wins|whichever\s+is\s+(newer|more\s+recent)')) 'the protocol must not ask a reader to compare two copies'
+    Assert-True (-not ($body -match 'git\s+show\s+<branch>')) 'the protocol must not send a reader into another branch-s task file'
+}
+
+Test-Case 'the sections that lead to the state rule point at it' {
+    foreach ($name in @('Backlog mirror', 'Configuration', 'Lazy branches')) {
+        $section = Get-ProtocolSection $name
+        Assert-True ($section -match 'Where the state lives') "$name must point at Where the state lives"
+    }
+}
+
+Test-Case 'the human-facing files say the key decides a home too' {
+    # Several files tell the configuration story and only this suite keeps them in
+    # step.
+    $expected = @{
+        'README.md'                      = 'where\*\*\s+the\s+bookkeeping\s+lives'
+        'docs/tasks/README.md'           = 'where\*\*\s+the\s+bookkeeping\s+lives'
+        'skills/init/templates/Tasks.md' = 'where\s+the\s+task\s+file\s+and\s+these\s+brackets\s+live'
+    }
+    foreach ($path in $expected.Keys) {
+        $text = (Get-Content (Join-Path $root $path) -Raw) -replace "`r`n", "`n"
+        Assert-True ($text -match $expected[$path]) "$path must say the key also decides where the state lives"
+    }
+
+    $plugin = Get-Content (Join-Path $root '.claude-plugin/plugin.json') -Raw | ConvertFrom-Json
+    $description = $plugin.userConfig.commit_state_changes.description
+    Assert-True ($description -match 'where the state lives') 'plugin.json must say the key also decides where the state lives'
+}
+
+Test-Case 'the use cases behind the rule are written down' {
+    # The protocol holds the rule; this file holds why the keys are set the way
+    # they are, and nothing else keeps it in step.
+    $text = (Get-Content (Join-Path $root 'docs/UseCases.md') -Raw) -replace "`r`n", "`n"
+    Assert-True ($text -match 'Where the state lives') 'docs/UseCases.md must name the protocol section holding the rule'
+    foreach ($case in @('A\.', 'B\.', 'C\.')) {
+        Assert-True ($text -match ('(?m)^##\s+' + $case)) "docs/UseCases.md lost case $($case -replace '\\', '')"
+    }
+    Assert-True ($text -match 'clean\s+tree') 'docs/UseCases.md must keep the clean-tree argument for the key on'
 }
 
 Test-Case 'configuration is read from the frontmatter over the defaults' {

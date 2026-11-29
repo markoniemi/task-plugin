@@ -11,7 +11,9 @@ only decides **which** task is next.
 
 ## Which task is next
 
-1. Read `docs/tasks/Tasks.md`.
+1. Read `docs/tasks/Tasks.md` — `main`'s copy, which is the register of what is
+   taken (**Where the state lives** in the protocol). An entry with no `file:`
+   line has no branch anywhere, so no other copy can be more current.
 2. Skip every entry that already has a `file:` line — that task exists as a file
    already, and belongs to the `task` skill, not to this one.
 3. Among the rest, take `high` before `medium` before `low`. Among equal

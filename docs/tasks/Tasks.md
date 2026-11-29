@@ -2,7 +2,7 @@
 create_branch: true
 create_pull_request: false
 squash_on_merge: true
-commit_state_changes: false
+commit_state_changes: true
 ---
 
 # Task Backlog
@@ -57,3 +57,32 @@ file: [clean-tasks-in-one-commit.md](clean-tasks-in-one-commit.md)
 
 - no need to create a commit from each task when running clean tasks.
 
+### pending state [planning, high]
+
+- factory plugin might require pending state. is it feasible? what is the state after pending? in_progress?
+
+### where task state lives [done, high]
+
+file: [where-task-state-lives.md](where-task-state-lives.md)
+
+- A task's status commit goes where the work lives — the task branch — while the backlog that is read lives on `main`. With `create_pull_request: false` nothing is pushed either, so between `in_progress` and the merge the two never meet: `main` still says `planned` for a task that is `in_review`, and a tool reading `main` starts the same work twice.
+- Review happens on the branch, so the status in the branch is the correct one. The protocol should say so: when `branch:` names a branch that exists, that branch's task file and brackets are the state, and `main`'s copy is stale until the merge.
+- Decide what a reader does when the two disagree, and whether `main`'s mirror is only brought up to date by the merge in `approved` → `done`.
+- Asked for by `dark-factory-plugin`: a pass reading `main` found two tasks at `planned` that were already `in_review` on their branches, and the human's `approved` was only in the branches' brackets.
+
+### feature: take the review outcome from the host [draft, medium]
+
+- Use case C in `docs/UseCases.md`, point 4: with `create_pull_request: true` the human approves the request on GitHub and then has to write `approved` into the task file on `main` by hand as well. Their decision ends up in two places and only the second one moves the pipeline, because the factory never merges a request.
+- `in_review` → `approved` is a human's gate because the **decision** is theirs, not because a human has to type it. So let the agent transcribe what the host already recorded against a named reviewer with a timestamp — it copies a fact and judges nothing. Deciding stays out of reach: nothing here lets the agent approve, and the AI review still never sets `approved`.
+- A merged request is the stronger signal and needs no new rule about approvals at all: nobody merges a request they rejected. So with a request, a merged request should take `in_review` straight to `done`, and `approved` becomes a state this configuration never occupies.
+- That alone only automates the path that ends a task. A human who requests changes still leaves the task at `in_review` forever, and `changes_requested` → `in_review` is already the agent's transition, so that is the path with work waiting behind it. Read `reviewDecision` in the same call and both paths are covered: `gh pr view <branch> --json state,mergedAt,reviewDecision`. `glab mr view <branch> --output json` already returns the whole object.
+- No new dependency: `approved` → `done` already makes that exact `gh pr view` call (`skills/task/references/host.md`), and requests cannot be opened without `gh` or `glab` in the first place. There is no host-free alternative — squash merge is the default, so the branch's commits are never ancestors of `main` and `git merge-base --is-ancestor` reports "not merged" for every squashed request.
+- A request closed without merging is still `cancelled`, human only. Leave it alone.
+
+### feature: put how to review in the request body [draft, low]
+
+- Use case C in `docs/UseCases.md`: the branch carries work only, so the request's diff holds no task file and `## How to review` is not in the request. It is on `main` at a stable path, readable in a browser without a checkout, but a reviewer opens the request first and finds nothing telling them how to review it.
+- Write the request body from the task file's `## How to review` when the request is opened, and refresh it when `changes_requested` → `in_review` pushes new commits. A reviewer reads the description before any diff, so the body is better placed than a file in the diff would be.
+- `skills/task/references/host.md` opens with `--fill`, which fills title and body from the commits. Check first: `gh` may reject `--fill` together with `--body-file`, in which case `--fill` goes and the title comes from the task's heading. Roughly `gh pr create --title <title> --body-file <path> --base main --head <branch>`, `glab mr create --title <title> --description <text> --target-branch main --source-branch <branch>`, and `gh pr edit --body-file` for the refresh.
+- The body is a copy of the section into another system, like a commit message, not a second copy of a rule. Generate it from the task file so there is one author.
+- **Not** by moving the task file onto the branch, which is the obvious alternative and costs four things: a cancelled task's unmerged branch is deleted with `git branch -D`, taking the file and the description written before the branch existed; the task file stops being the source of truth for `status` and the brackets become the register instead; a task that writes no code never makes a branch, so the file's home would vary per task and not per configuration; and editing a branch file in GitHub's web editor adds a commit to the open request, so a human still could not set `approved` there after approving.

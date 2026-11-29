@@ -84,7 +84,7 @@ The plugin asks for four values when you enable it, and `/config` shows them:
 | `create_branch` | `true` | A task may have its own branch. Off: every task is committed on `main`. |
 | `create_pull_request` | `false` | Reaching `in_review` pushes the branch and opens a pull request on GitHub, or a merge request on GitLab. The host then does the merging. |
 | `squash_on_merge` | `true` | Merging a task branch squashes it into one commit on `main`, with a message written to your project's own conventions. Off: the merge is a fast-forward. |
-| `commit_state_changes` | `true` | A status change is a commit of its own, which is what tells a second agent that a task is taken. Off: it rides on the next commit that has content, so a task with a branch lands as one commit. |
+| `commit_state_changes` | `true` | A status change is a commit of its own, which is what tells a second agent that a task is taken, and the task file and its brackets live on `main`. Off: the change rides on the next commit that has content, so a task with a branch lands as one commit, and its state lives on that branch until the merge. |
 
 Those answers are per user, so a project states its own in YAML frontmatter at the
 top of its `docs/tasks/Tasks.md`, which wins over them:
@@ -112,6 +112,18 @@ one; a task with a branch therefore lands as the state commit plus the merge. Of
 a status-only change waits for the next commit that has content — the branch's
 first commit — and the squash leaves a single commit on `main`. Nothing already
 committed is ever reset or amended to collapse it.
+
+It decides one more thing with that: **where** the bookkeeping lives. On, the
+task file and its brackets stay on `main` and the branch carries work only, so
+the backlog you read is always current and concurrent branches never collide
+over `Tasks.md`. Off, they travel with the work, and `main` is stale from
+`in_progress` until the merge — which is fine when you are the only reader, and
+not when an unattended agent is the other one.
+
+Which combination of these keys fits your project is a question about who reads
+a task's status and from where. [`docs/UseCases.md`](docs/UseCases.md) walks the
+three deployments — one human with no factory, an unattended factory on local
+git, an unattended factory on pull requests — and says what each one needs.
 
 The squashed commit's message is not templated: the agent writes it as it writes
 any commit in your repository, describing the change rather than naming the task.
