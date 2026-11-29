@@ -93,3 +93,9 @@ file: [where-task-state-lives.md](where-task-state-lives.md)
 - Evidence it is too implicit: implementing `where task state lives` I committed `planning` → `planned` and `approved` → `done` as status-only when both carry content (the plan section, and the merge), which made that task nine commits on `main` where five would have done.
 - Say it transition by transition in **Where the state lives** or beside each transition: `planned` → `in_progress` and `in_review` → `approved` are status-only; `planning` → `planned`, `in_progress` → `in_review` and `approved` → `done` always carry content, so the flip rides that commit even with the key on.
 - A test should assert the protocol names them, since the cost of getting it wrong is silent commit noise rather than a failure.
+
+### status skill [plan_review, high]
+
+file: [status-skill.md](status-skill.md)
+
+- add status skill, which prints status of current tasks
