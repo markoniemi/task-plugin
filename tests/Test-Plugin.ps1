@@ -133,8 +133,9 @@ Write-Section 'protocol carried over from AGENTS.md'
 
 Test-Case 'every status name survives in the task skill' {
     $body = Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw
-    foreach ($status in @('draft', 'planning', 'planned', 'in_progress', 'in_review',
-                          'changes_requested', 'approved', 'done', 'cancelled')) {
+    foreach ($status in @('draft', 'planning', 'plan_review', 'planned',
+                          'in_progress', 'in_review', 'changes_requested',
+                          'approved', 'done', 'cancelled')) {
         Assert-True ($body -match [regex]::Escape($status)) "status '$status' is missing"
     }
 }
@@ -288,8 +289,8 @@ Test-Case 'every task file states id, status, priority and branch' {
         $keys += 'branch'
     }
 
-    $statuses = @('draft', 'planning', 'planned', 'in_progress', 'in_review',
-                  'changes_requested', 'approved', 'done', 'cancelled')
+    $statuses = @('draft', 'planning', 'plan_review', 'planned', 'in_progress',
+                  'in_review', 'changes_requested', 'approved', 'done', 'cancelled')
     foreach ($file in $files) {
         $fm = Get-Frontmatter $file.FullName
         foreach ($key in $keys) {
@@ -677,8 +678,9 @@ Test-Case 'the backlog template is a valid backlog' {
     Assert-Equal $true $config['squash_on_merge'] 'the template default for squash_on_merge'
     Assert-Equal $true $config['commit_state_changes'] 'the template default for commit_state_changes'
 
-    foreach ($status in @('draft', 'planning', 'planned', 'in_progress', 'in_review',
-                          'changes_requested', 'approved', 'done', 'cancelled')) {
+    foreach ($status in @('draft', 'planning', 'plan_review', 'planned',
+                          'in_progress', 'in_review', 'changes_requested',
+                          'approved', 'done', 'cancelled')) {
         Assert-True ($text -match [regex]::Escape($status)) "the template must name the status '$status'"
     }
     foreach ($priority in @('high', 'medium', 'low')) {
@@ -694,8 +696,9 @@ Test-Case 'the template and this project do not drift' {
     $template = Get-Content (Get-TemplatePath 'Tasks.md') -Raw
     $mine = Get-Content (Join-Path $root 'docs/tasks/Tasks.md') -Raw
 
-    foreach ($shared in @('draft', 'planning', 'planned', 'in_progress', 'in_review',
-                          'changes_requested', 'approved', 'done', 'cancelled',
+    foreach ($shared in @('draft', 'planning', 'plan_review', 'planned',
+                          'in_progress', 'in_review', 'changes_requested',
+                          'approved', 'done', 'cancelled',
                           'create_branch', 'create_pull_request')) {
         Assert-True ($template -match [regex]::Escape($shared)) "the template is missing '$shared'"
     }
@@ -714,8 +717,9 @@ Test-Case 'the template and this project do not drift' {
     $mineLines = $mine -split "`r?`n"
     for ($i = 0; $i -lt $mineLines.Count; $i++) {
         if ($mineLines[$i] -match '^##\s+Backlog') { break }
-        foreach ($status in @('draft', 'planning', 'planned', 'in_progress', 'in_review',
-                              'changes_requested', 'approved', 'cancelled')) {
+        foreach ($status in @('draft', 'planning', 'plan_review', 'planned',
+                              'in_progress', 'in_review', 'changes_requested',
+                              'approved', 'cancelled')) {
             if ($mineLines[$i] -match [regex]::Escape($status)) { $restated += "line $($i + 1): $status" }
         }
     }
@@ -978,11 +982,41 @@ Test-Case 'the protocol says planned without a plan means implement it' {
     $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
     $step = [regex]::Match($body, '(?s)\n\*\*\x60planned.{0,30}in_progress(.*?)(?=\n\*\*\x60)').Value
     Assert-True ($step.Length -gt 0) 'the planned to in_progress transition was not found'
-    Assert-True ($step -match 'Implementation\s+Plan') 'that transition must read whether a plan section is there'
+    Assert-True ($step -match 'Implementation\s+Plan') 'that transition must name the section whose absence waives planning'
     Assert-True ($body -match 'reject') 'the protocol must say how a human rejects a plan'
     Assert-True ($body -match 'no\s+kind\s+skips') 'the protocol must say no kind skips human review'
     # No test asserts that a planned task has a plan section. That invariant is
     # deliberately gone: planned means cleared to implement, with or without one.
+}
+
+Test-Case 'a plan waits for a human at plan_review' {
+    # planning -> planned was the AI clearing its own plan: the next run read
+    # planned as "one a human verified" and implemented a plan nobody had seen.
+    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    Assert-True ($body -match '(?m)^\*\*\x60planning\x60.{0,12}\x60plan_review\x60\*\*') 'planning must end at plan_review'
+    Assert-True (-not ($body -match '(?m)^\*\*\x60planning\x60.{0,12}\x60planned\x60\*\*')) 'the old planning to planned transition must be gone'
+
+    $step = [regex]::Match($body, '(?s)\n\*\*\x60plan_review\x60(.*?)(?=\n\*\*\x60)').Value
+    Assert-True ($step.Length -gt 0) 'the plan_review transition was not found'
+    Assert-True ($step -match 'human only') 'plan_review must be a human-only gate'
+    Assert-True ($step -match '\x60planning\x60') 'plan_review must offer the route back to planning'
+}
+
+Test-Case 'the agent never sets planned' {
+    # The whole point of the new status: planned is a human clearance, so no
+    # AI-set status is also a clearance to implement.
+    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    $step = [regex]::Match($body, '(?s)\n\*\*\x60planned.{0,30}in_progress(.*?)(?=\n\*\*\x60)').Value
+    Assert-True ($step.Length -gt 0) 'the planned to in_progress transition was not found'
+    Assert-True ($step -match 'only\s+ever\s+set\s+by\s+a\s+human') 'planned -> in_progress must say planned is human-set'
+}
+
+Test-Case 'the human-facing files name the plan review gate' {
+    foreach ($path in @('README.md', 'docs/tasks/README.md',
+                        'skills/init/templates/Tasks.md', 'skills/next-task/SKILL.md')) {
+        $text = (Get-Content (Join-Path $root $path) -Raw) -replace "`r`n", "`n"
+        Assert-True ($text -match 'plan_review') "$path must name plan_review"
+    }
 }
 
 Test-Case 'the branch is created only when there is something to commit' {
@@ -1076,8 +1110,8 @@ Test-Case 'CLAUDE.md says where things are, not what the rules are' {
     # The audit that produced this file found the protocol restated in five
     # places. CLAUDE.md must not become a sixth: it names files, never statuses.
     $text = Get-Content (Join-Path $root $script:ClaudeMdPath) -Raw
-    $statuses = @('draft', 'planning', 'planned', 'in_progress', 'in_review',
-                  'changes_requested', 'approved', 'cancelled')
+    $statuses = @('draft', 'planning', 'plan_review', 'planned', 'in_progress',
+                  'in_review', 'changes_requested', 'approved', 'cancelled')
     $named = @($statuses | Where-Object { $text -match [regex]::Escape($_) })
     Assert-True ($named.Count -eq 0) "CLAUDE.md states the status $($named -join ', '), which skills/task/SKILL.md owns alone"
 }

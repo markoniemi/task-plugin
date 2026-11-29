@@ -58,11 +58,11 @@ The word before the colon is the **kind** — `feature`, `bug` or `task`, and no
 prefix means `task`. It decides what the branch is called, `feature/<slug>`,
 `bug/<slug>` or `task/<slug>`, and nothing else.
 
-Statuses: `draft` → `planning` → `planned` → `in_progress` → `in_review` →
-`approved` → `done`, with `changes_requested` back to `in_review`. A human moves
-`draft` → `planning`, verifies the plan at `planned`, reviews the diff at
-`in_review` and merges at `approved`; the agent does the rest. Priorities are
-`high`, `medium` and `low`.
+Statuses: `draft` → `planning` → `plan_review` → `planned` → `in_progress` →
+`in_review` → `approved` → `done`, with `changes_requested` back to `in_review`. A
+human moves `draft` → `planning`, accepts the plan at `plan_review`, reviews the
+diff at `in_review` and merges at `approved`; the agent does the rest. Priorities
+are `high`, `medium` and `low`.
 
 `cancelled` is the other terminal status: the work will not happen, or it happened
 and was reverted — Jira's `Done` with the resolution `Won't Do`, GitHub's *closed
@@ -71,9 +71,10 @@ back out of it. The agent then deletes the task's branch if it was never merged,
 and leaves commits already on `main` alone rather than reverting them.
 
 **Whether a plan is required is the status, not the kind.** `planning` asks for
-one. Setting `planned` yourself, with no plan in the task file, waives it and the
-agent goes straight to the code. Either way `planned` means cleared to implement,
-and review at `in_review` is a human's for every kind.
+one, and the plan then waits at `plan_review` for you to accept it. Setting
+`planned` yourself, with no plan in the task file, waives it and the agent goes
+straight to the code. Either way `planned` is yours to set and means cleared to
+implement, and review at `in_review` is a human's for every kind.
 
 ## Configuration
 

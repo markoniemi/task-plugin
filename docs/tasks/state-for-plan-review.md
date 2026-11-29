@@ -1,6 +1,6 @@
 ---
 id: state-for-plan-review
-status: planned
+status: done
 priority: medium
 kind: task
 branch: task/state-for-plan-review
@@ -77,3 +77,60 @@ status that follows it.
    because the AI never sets `approved`. With `plan_review` added, no AI-set status
    is also a human clearance. Confirm nothing else is wanted (for example a
    `changes_requested` equivalent for plans, rather than reusing `planning`).
+
+## Result
+
+`plan_review` added between `planning` and `planned`. `planning` → `plan_review`
+replaces `planning` → `planned`; `plan_review` → `planned` or `planning` is
+human-only and worded as the mirror of `in_review` → `approved`. `planned` →
+`in_progress` is unchanged in behaviour and now true as written, because `planned`
+is only ever set by a human.
+
+All three open questions took the plan's own proposal, since you cleared the plan
+rather than answering them: the name `plan_review`, no migration note, and one
+status rather than a `changes_requested` equivalent for plans.
+
+Steps 1, 2, 4, 5, 6, 8 and 9 as planned. Three notes:
+
+* **Step 3 confirmed, no change.** `skills/clean-tasks/SKILL.md` refers only to
+  `planned` → `in_progress`, which this task did not move.
+* **Step 7's line numbers were stale** — written before `0.12.0`. Six status lists
+  needed the new name, not five, and they are at 136, 292, 681, 699, 720 and 1113.
+  Two of those are *negative* checks (this project's `Tasks.md` preamble and
+  `CLAUDE.md` must not restate the statuses), so `plan_review` is now forbidden
+  there too.
+* **One file the plan could not have known about.** `docs/UseCases.md` was written
+  after this plan, and its actor list enumerates the human-only gates, so it gained
+  `plan_review` → `planned`.
+
+The existing case *the protocol says planned without a plan means implement it*
+asserts that the transition names `# Implementation Plan`. My first wording said
+"no plan section" and failed it; the heading is back in the prose and the
+assertion's message now says what it actually guards — the section whose absence
+waives planning.
+
+**This breaks `dark-factory` and that repository has to be fixed.** Its
+`run-factory` skill says, in the table of what the factory may do,
+`planning` → "write the plan, set `planned`, stop on that task", and its list of
+what the factory never does names `in_review` → `approved` but not this new gate.
+Unchanged, a factory pass would set `planned` itself, which is exactly what this
+task removed. It needs `planning` → set `plan_review`, and `plan_review` →
+`planned` added to the never-does list. Separate repository, so not touched here.
+
+## How to review
+
+1. `git checkout task/state-for-plan-review`, then
+   `powershell -NoProfile -File tests\Test-Plugin.ps1` → `passed 79, failed 0,
+   skipped 0`. It was 76 on `main`.
+2. Read the two transitions in `skills/task/SKILL.md`: `planning` →
+   `plan_review`, and `plan_review` → `planned` or `planning`. Check the second
+   reads as a gate and not as something the agent may do.
+3. Read `planned` → `in_progress` in the same file. The sentence that used to say
+   a plan section "is one a human verified" is gone — that inference was the bug.
+4. `docs/tasks/README.md`, the **Pipeline** diagram: `plan_review` sits between
+   `planning` and `planned`, and the `changes_requested` loop and the `cancelled`
+   arrow still line up under `in_review` and `done`.
+5. The claim about `dark-factory` is from reading
+   `~\.claude\plugins\cache\dark-factory-plugin\dark-factory\0.2.0\skills\run-factory\SKILL.md`
+   in this session. I did not change that repository and did not re-run a factory
+   pass against the new protocol.

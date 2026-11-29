@@ -116,16 +116,17 @@ only one reading. An unattended agent reading this backlog needs the key on.
 ## Pipeline
 
 ```
-Tasks.md entry ──► draft ──► planning ──► planned ──► in_progress ──► in_review ──► approved ──► done
-                     │                                                    │  ▲
-                     │                                                    ▼  │
-                     │                                             changes_requested
-                     └───────────────── any status but done ──────────────────► cancelled
+Tasks.md entry ──► draft ──► planning ──► plan_review ──► planned ──► in_progress ──► in_review ──► approved ──► done
+                     │                                                                    │  ▲
+                     │                                                                    ▼  │
+                     │                                                            changes_requested
+                     └──────────────────────── any status but done ─────────────────────────────► cancelled
 ```
 
-A **human** moves `draft` → `planning`, verifies the plan at `planned`, reviews the
-branch diff at `in_review`, and merges at `approved`. The AI does the rest. The
-plugin's `task` skill is what it does in each step.
+A **human** moves `draft` → `planning`, accepts the plan at `plan_review`, reviews
+the branch diff at `in_review`, and merges at `approved`. The AI does the rest, and
+sets neither `planned` nor `approved` — the two statuses that clear its own work.
+The plugin's `task` skill is what it does in each step.
 
 **Cancelling.** `cancelled` is the other end of the pipeline: the work will not
 happen, or it happened and was reverted. It is yours to set, from any status but
@@ -137,11 +138,15 @@ and stops. Reverting them is yours to ask for. Jira calls this `Done` with the
 resolution `Won't Do`; GitHub closes the issue as *not planned*.
 
 **Skipping the plan.** The status decides whether there is one, not the kind. Move
-`draft` → `planning` to ask for a plan; move `draft` → `planned` yourself, leaving
-the task file with no plan in it, and the AI treats that as a waiver and goes
-straight to the code. `planned` means cleared to implement either way. To reject a
-plan, set `planning` again or `draft` — never delete the plan and leave `planned`,
-which reads as a waiver. Review at `in_review` is yours for every kind.
+`draft` → `planning` to ask for a plan; the AI writes it and stops at
+`plan_review`, where you set `planned` to accept it. Or move `draft` → `planned`
+yourself, leaving the task file with no plan in it, and the AI treats that as a
+waiver and goes straight to the code. `planned` means cleared to implement either
+way, and it is always yours to set — which is the point of `plan_review`: without
+it the AI set `planned` itself, and a plan nobody had read was implemented on the
+next run. To reject a plan, set `planning` again or `draft` — never delete the plan
+and leave `planned`, which reads as a waiver. Review at `in_review` is yours for
+every kind.
 
 At `in_review` the task file carries a `## How to review` section: a few steps for
 seeing the change work, written by whoever implemented it. Start there rather than

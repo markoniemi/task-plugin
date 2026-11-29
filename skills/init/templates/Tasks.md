@@ -45,9 +45,11 @@ Statuses:
 
 * `draft` - written down, not planned yet.
 * `planning` - a human asked the AI to plan it.
-* `planned` - cleared to implement. Either a plan is written and waiting for a
-  human to verify it, or you set `planned` yourself **with no plan** in the task
-  file, which waives the plan and tells the AI to go straight to the code.
+* `plan_review` - the AI wrote a plan and is waiting for you to accept it. Set
+  `planned` to accept it, or `planning` to send it back for a rewrite.
+* `planned` - cleared to implement, and only ever set by you: from `plan_review`
+  once you accepted the plan, or straight from `draft` **with no plan** in the
+  task file, which waives planning and tells the AI to go straight to the code.
 * `in_progress` - the AI is implementing it.
 * `in_review` - the implementation is ready, waiting for review.
 * `changes_requested` - review asked for changes.

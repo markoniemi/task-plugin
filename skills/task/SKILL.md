@@ -36,7 +36,7 @@ and list the tasks with their statuses, and ask which one to take.
 ```yaml
 ---
 id: short-description
-status: draft | planning | planned | in_progress | in_review | changes_requested | approved | done | cancelled
+status: draft | planning | plan_review | planned | in_progress | in_review | changes_requested | approved | done | cancelled
 priority: high | medium | low
 kind: feature | bug | task
 branch: task/short-description
@@ -253,16 +253,23 @@ chooses which. Do not set either yourself.
 * `planned` with no `# Implementation Plan` section means there is nothing worth
   planning: implement it.
 
-**`planning` → `planned`** — append a `# Implementation Plan` section to the task
-file: the steps, and any open question a human must answer. Set `planned` and stop;
-a human verifies the plan.
+**`planning` → `plan_review`** — append a `# Implementation Plan` section to the
+task file: the steps, and any open question a human must answer. Set
+`plan_review` and stop.
+
+**`plan_review` → `planned` or `planning`** — human only, and the mirror of
+`in_review` → `approved`: the plan is the AI's work, so the AI never clears it.
+Accepted → `planned`. Needs rewriting → `planning`, or `draft`. Never set any of
+them yourself, and never implement a task sitting at `plan_review`.
 
 **`planned` → `in_progress`** — set `in_progress`, and commit it on `main` when
 `commit_state_changes` is on; with that key off the change waits for the first
-commit that has content (see **Configuration** and **Where the state lives**). A
-`# Implementation Plan` section in the task file is one a human verified; its
-absence means the human waived the plan. Either way, implement it — never go back
-and write a plan for a task a human set to `planned` without one.
+commit that has content (see **Configuration** and **Where the state lives**).
+`planned` is only ever set by a human: from `plan_review` once they accepted the
+plan, or straight from `draft` with no `# Implementation Plan` section, which
+waives planning. Either
+way it means cleared to implement, so implement it — never go back and write a
+plan for a task a human set to `planned` without one.
 
 Write the code, the **unit tests** and the documentation the change makes wrong.
 With `create_branch` on, that work goes on the task's branch, made when there is
@@ -270,8 +277,9 @@ something to commit (see **Lazy branches**). With `create_branch` off, leave
 `branch:` out of the task file's frontmatter and commit everything on `main`. No
 later step audits the documentation.
 
-A human who rejects a plan sets `planning` again, or `draft` — never `planned`
-with the plan section deleted, which this transition reads as a waiver.
+A human who rejects a plan does it at `plan_review`, by setting `planning` again
+or `draft` — never `planned` with the plan section deleted, which this transition
+reads as a waiver.
 
 **`in_progress` → `in_review`** — the implementation is committed and ready to be
 read. With `create_pull_request` off, nothing is pushed and nothing is opened: set

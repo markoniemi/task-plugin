@@ -14,7 +14,8 @@ The actors:
   the `dark-factory` plugin. It reads the working tree it is standing in, and
   nothing else.
 * **the human at a gate** — the only one who sets `draft` →
-  `planning`/`planned`, `in_review` → `approved`, and `cancelled`.
+  `planning`/`planned`, `plan_review` → `planned`, `in_review` → `approved`, and
+  `cancelled`.
 * **a collaborator** — reads the remote and never runs the plugin. Exists only
   in case C.
 

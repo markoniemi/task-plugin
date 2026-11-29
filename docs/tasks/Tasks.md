@@ -41,7 +41,7 @@ Priorities are `high` | `medium` | `low`.
 
 - task-plugin commits all state changes. This creates a lot of commits. Commiting state changes is important with multiple concurrent agents, but with single agent. Add a config value which changes this behaviour.
 
-### state for plan review [planned, medium]
+### state for plan review [done, medium]
 
 file: [state-for-plan-review.md](state-for-plan-review.md)
 

@@ -34,6 +34,6 @@ only decides **which** task is next.
    whether a plan is required: that is the entry's status, not its kind.
 3. Run the transition the entry's status calls for, and stop at the first step that
    is a human's — `draft` stays `draft` until a human asks for planning or sets
-   `planned` to waive it, and a plan you wrote waits at `planned` for a human to
-   verify it.
+   `planned` to waive it, and a plan you wrote waits at `plan_review` for a human
+   to accept it.
 4. Report what you created, what you did, and what the human has to do next.
