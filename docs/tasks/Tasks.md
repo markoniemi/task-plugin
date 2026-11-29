@@ -37,7 +37,7 @@ Priorities are `high` | `medium` | `low`.
 - skill files are long, is there something that can be removed?
 - use ponytail to reduce?
 
-### commit state changes [draft, medium]
+### commit state changes [done, medium]
 
 - task-plugin commits all state changes. This creates a lot of commits. Commiting state changes is important with multiple concurrent agents, but with single agent. Add a config value which changes this behaviour.
 
@@ -57,7 +57,7 @@ file: [clean-tasks-in-one-commit.md](clean-tasks-in-one-commit.md)
 
 - no need to create a commit from each task when running clean tasks.
 
-### pending state [planning, high]
+### pending state [cancelled, high]
 
 - factory plugin might require pending state. is it feasible? what is the state after pending? in_progress?
 
@@ -86,3 +86,10 @@ file: [where-task-state-lives.md](where-task-state-lives.md)
 - `skills/task/references/host.md` opens with `--fill`, which fills title and body from the commits. Check first: `gh` may reject `--fill` together with `--body-file`, in which case `--fill` goes and the title comes from the task's heading. Roughly `gh pr create --title <title> --body-file <path> --base main --head <branch>`, `glab mr create --title <title> --description <text> --target-branch main --source-branch <branch>`, and `gh pr edit --body-file` for the refresh.
 - The body is a copy of the section into another system, like a commit message, not a second copy of a rule. Generate it from the task file so there is one author.
 - **Not** by moving the task file onto the branch, which is the obvious alternative and costs four things: a cancelled task's unmerged branch is deleted with `git branch -D`, taking the file and the description written before the branch existed; the task file stops being the source of truth for `status` and the brackets become the register instead; a task that writes no code never makes a branch, so the file's home would vary per task and not per configuration; and editing a branch file in GitHub's web editor adds a commit to the open request, so a human still could not set `approved` there after approving.
+
+### name which transitions are status-only [draft, low]
+
+- `commit_state_changes` on means a **status-only** change — the task file's `status` and the brackets that mirror it, and nothing else — is a commit of its own. The protocol says that, but never says which transitions are status-only, so the reader has to work it out per transition.
+- Evidence it is too implicit: implementing `where task state lives` I committed `planning` → `planned` and `approved` → `done` as status-only when both carry content (the plan section, and the merge), which made that task nine commits on `main` where five would have done.
+- Say it transition by transition in **Where the state lives** or beside each transition: `planned` → `in_progress` and `in_review` → `approved` are status-only; `planning` → `planned`, `in_progress` → `in_review` and `approved` → `done` always carry content, so the flip rides that commit even with the key on.
+- A test should assert the protocol names them, since the cost of getting it wrong is silent commit noise rather than a failure.
