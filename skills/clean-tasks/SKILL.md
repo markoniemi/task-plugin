@@ -11,8 +11,8 @@ Read the protocol first: `${CLAUDE_PLUGIN_ROOT}/skills/task/SKILL.md`.
 only when a human asks for it. Reaching either leaves the task file in place on
 purpose: it is the record until someone decides the record is spent.
 
-Delete every `done` and every `cancelled` task, oldest first, **one commit per
-task**:
+Delete every `done` and every `cancelled` task, oldest first, in **one commit** —
+the whole cleanup, however many tasks it covers:
 
 1. **`done` only.** Check that every rule, decision or constraint the task
    established is already written down where it survives the deletion: this
@@ -29,6 +29,11 @@ task**:
    lost together with the file that holds it.
 2. Delete the task file.
 3. Remove its whole entry from `Tasks.md`, heading and `file:` line included.
+
+Then commit, once, with a message naming the tasks it deleted. Deleting a record
+is not a change to the project, so one task per commit buys nothing and a long
+cleanup would otherwise bury the history it is tidying. Writing a missing rule
+down is a change: that goes in its own commit, before this one.
 
 Nothing of a `done` task stays in the task directory except what it changed, and
 nothing of a `cancelled` one stays at all. The plans stay in git history:

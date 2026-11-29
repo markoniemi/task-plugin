@@ -29,7 +29,7 @@ marketplaces are blocked, at the cost of updating by hand.
 | `/task:init` | Set `docs/tasks/` up in a project that has no backlog yet. Run it first; it changes nothing if the backlog is already there. |
 | `/task:task [name-of-task]` | Start, continue or finish the named task. With no name, states the protocol and lists the tasks. |
 | `/task:next-task` | Take the next open backlog entry: highest priority, then first in `Tasks.md`. |
-| `/task:clean-tasks` | Delete the `done` and `cancelled` tasks and their backlog entries, one commit each. Only when you ask. |
+| `/task:clean-tasks` | Delete the `done` and `cancelled` tasks and their backlog entries, in one commit. Only when you ask. |
 
 The protocol itself — the task file shape, the statuses and the transitions — is
 `skills/task/SKILL.md`.

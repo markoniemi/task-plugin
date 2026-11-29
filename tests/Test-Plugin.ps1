@@ -517,6 +517,21 @@ Test-Case 'clean-tasks deletes cancelled tasks and keeps the done guard' {
     Assert-True ($body -match 'only when a human|Only when you ask|when a human\s+asks') 'clean-tasks must stay human-triggered'
 }
 
+Test-Case 'clean-tasks is one commit for the whole cleanup' {
+    # Deleting a spent record is not a change to the project, so the cleanup is one
+    # commit however many tasks it covers. The three places that say so must agree.
+    $clean = (Get-Content (Join-Path $root 'skills/clean-tasks/SKILL.md') -Raw) -replace "`r`n", "`n"
+    Assert-True ($clean -match '\*\*one\s+commit\*\*') 'clean-tasks must state that the cleanup is one commit'
+    Assert-True (-not ($clean -match 'one\s+commit\s+per\s+task')) 'clean-tasks must not ask for a commit per task'
+    Assert-True ($clean -match 'own\s+commit') 'clean-tasks must keep writing a missing rule down in its own commit'
+
+    foreach ($path in @('README.md', 'docs/tasks/README.md')) {
+        $text = (Get-Content (Join-Path $root $path) -Raw) -replace "`r`n", "`n"
+        Assert-True ($text -match 'one\s+commit') "$path must say the cleanup is one commit"
+        Assert-True (-not ($text -match 'one\s+commit\s+each')) "$path still promises a commit per task"
+    }
+}
+
 Test-Case 'the sections the other skills point at still exist' {
     # Cutting prose is cheap to get wrong: these headings are referred to by name,
     # from this file and from the other three skills.

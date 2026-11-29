@@ -155,4 +155,5 @@ Run `/task:clean-tasks` when finished tasks pile up: it deletes each `done` and
 each `cancelled` task file with its backlog entry, having first checked — for the
 `done` ones — that whatever the task established is written down in the plugin's
 skills or here. A cancelled task established nothing, so it is simply deleted. The
-plans stay in git history.
+whole cleanup is one commit, however many tasks it covers, and the plans stay in
+git history.

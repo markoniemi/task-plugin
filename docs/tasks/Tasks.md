@@ -50,3 +50,10 @@ file: [state-for-plan-review.md](state-for-plan-review.md)
 ### use agents [planning, low]
 
 - should there be a config value that states whether agents should be used or not?
+
+### clean tasks in one commit [done, high]
+
+file: [clean-tasks-in-one-commit.md](clean-tasks-in-one-commit.md)
+
+- no need to create a commit from each task when running clean tasks.
+
