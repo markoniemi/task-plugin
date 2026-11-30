@@ -94,7 +94,7 @@ file: [where-task-state-lives.md](where-task-state-lives.md)
 - Say it transition by transition in **Where the state lives** or beside each transition: `planned` → `in_progress` and `in_review` → `approved` are status-only; `planning` → `planned`, `in_progress` → `in_review` and `approved` → `done` always carry content, so the flip rides that commit even with the key on.
 - A test should assert the protocol names them, since the cost of getting it wrong is silent commit noise rather than a failure.
 
-### status skill [plan_review, high]
+### status skill [cancelled, high]
 
 file: [status-skill.md](status-skill.md)
 

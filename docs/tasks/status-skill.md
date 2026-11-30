@@ -1,6 +1,6 @@
 ---
 id: status-skill
-status: plan_review
+status: cancelled
 priority: high
 kind: task
 branch: task/status-skill
