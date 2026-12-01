@@ -88,8 +88,9 @@ commit_state_changes: true
 
 The first two are ceilings rather than defaults: `create_branch: false` takes the
 branch away from every task, whatever else is written down. Omit a key and the
-value falls back to your own answer in `/config`, then to the default above. The
-AI reads these keys itself; edit them and the next task follows them.
+value falls back to the default above; this frontmatter is the only place a value
+is configured. The AI reads these keys itself; edit them and the next task follows
+them.
 
 `squash_on_merge` reaches only the merge the AI performs itself. With
 `create_branch: false` nothing is merged, and with `create_pull_request: true`

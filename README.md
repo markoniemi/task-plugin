@@ -78,7 +78,8 @@ implement, and review at `in_review` is a human's for every kind.
 
 ## Configuration
 
-The plugin asks for four values when you enable it, and `/config` shows them:
+Four values, stated in YAML frontmatter at the very top of your project's
+`docs/tasks/Tasks.md`:
 
 | Key | Default | What it decides |
 | :- | :- | :- |
@@ -86,9 +87,6 @@ The plugin asks for four values when you enable it, and `/config` shows them:
 | `create_pull_request` | `false` | Reaching `in_review` pushes the branch and opens a pull request on GitHub, or a merge request on GitLab. The host then does the merging. |
 | `squash_on_merge` | `true` | Merging a task branch squashes it into one commit on `main`, with a message written to your project's own conventions. Off: the merge is a fast-forward. |
 | `commit_state_changes` | `true` | A status change is a commit of its own, which is what tells a second agent that a task is taken, and the task file and its brackets live on `main`. Off: the change rides on the next commit that has content, so a task with a branch lands as one commit, and its state lives on that branch until the merge. |
-
-Those answers are per user, so a project states its own in YAML frontmatter at the
-top of its `docs/tasks/Tasks.md`, which wins over them:
 
 ```markdown
 ---
@@ -98,6 +96,12 @@ squash_on_merge: true
 commit_state_changes: true
 ---
 ```
+
+`/task:init` writes that block with the defaults above, so a project configured by
+it needs no edit to start. Omit a key and it falls back to its default. The plugin
+holds no settings of its own: these keys decide how work lands in *this*
+repository's history, so they belong to the repository, where every human and
+every agent reading the backlog reads the same values.
 
 The first two are ceilings, not defaults: `create_branch: false` means no task
 gets a branch, and nothing per task overrides it. `create_pull_request: true`

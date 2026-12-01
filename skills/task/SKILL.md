@@ -183,12 +183,12 @@ Precedence for each key, highest first:
    ---
    ```
 
-2. The value the human gave Claude Code for this plugin: `create_branch` is
-   `${user_config.create_branch}`, `create_pull_request` is
-   `${user_config.create_pull_request}`, `squash_on_merge` is
-   `${user_config.squash_on_merge}` and `commit_state_changes` is
-   `${user_config.commit_state_changes}`.
-3. The defaults in the table above.
+2. The defaults in the table above.
+
+That frontmatter is the only place a value is configured. The plugin itself asks
+for nothing and holds no settings, so a key is either written down in the project
+that the task belongs to or left at its default — never answered per machine,
+where a second agent or a fresh clone could not read it.
 
 An unknown key in that frontmatter is ignored. A value that is neither `true` nor
 `false` is not guessed at: stop and ask the human to fix it. A frontmatter block

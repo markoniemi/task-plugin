@@ -99,3 +99,15 @@ file: [where-task-state-lives.md](where-task-state-lives.md)
 file: [status-skill.md](status-skill.md)
 
 - add status skill, which prints status of current tasks
+
+### task: remove the plugin config layer [done, medium]
+
+file: [remove-the-plugin-config-layer.md](remove-the-plugin-config-layer.md)
+
+- The four configuration keys have two homes: `docs/tasks/Tasks.md` frontmatter and the plugin's `userConfig` in `.claude-plugin/plugin.json`, which the protocol reads as precedence level 2. Remove the second, so `Tasks.md` is the only place a configuration value lives.
+- The keys describe the repository, not the person: they decide how work lands in that git history, so every human and every agent on the backlog must read the same values. A `userConfig` value is per-machine and uncommitted, so the same clone behaves differently elsewhere.
+- It is also half-broken. The protocol text handed to `/task:task` in this repository rendered `create_branch` as `false` against its own declared default of `true`, and delivered `squash_on_merge` and `commit_state_changes` as the literal strings `${user_config.squash_on_merge}` and `${user_config.commit_state_changes}`. Only the `Tasks.md` frontmatter winning kept the runs correct.
+
+### pull request url [planning, high]
+
+- from dark-factory-plugin, pull request url belongs to task plugin.

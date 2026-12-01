@@ -1,7 +1,7 @@
 {
   "name": "task",
   "displayName": "task",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "A backlog-to-branch task protocol: a human writes down what should happen, the agent plans it, implements it on a branch, and the human verifies and merges.",
   "author": {
     "name": "Marko Niemi",
@@ -10,31 +10,5 @@
   "homepage": "https://github.com/markoniemi/task-plugin",
   "repository": "https://github.com/markoniemi/task-plugin",
   "license": "MIT",
-  "keywords": ["tasks", "backlog", "workflow", "planning"],
-  "userConfig": {
-    "create_branch": {
-      "type": "boolean",
-      "title": "Create a branch per task",
-      "description": "Whether a task may have its own branch. Off means every task is committed on main.",
-      "default": true
-    },
-    "create_pull_request": {
-      "type": "boolean",
-      "title": "Open a pull request",
-      "description": "Whether reaching in_review opens a pull request on GitHub, or a merge request on GitLab. Needs a branch.",
-      "default": false
-    },
-    "squash_on_merge": {
-      "type": "boolean",
-      "title": "Squash the task branch into one commit",
-      "description": "Whether merging a task branch into main squashes it into a single commit. Only applies to the merge the agent performs itself: with pull requests on, the host squashes.",
-      "default": true
-    },
-    "commit_state_changes": {
-      "type": "boolean",
-      "title": "Commit each status change on its own",
-      "description": "Whether a change to a task's status is a commit of its own, and with it where the state lives. On: the commit is made when the change is, and the task file and backlog stay on main. Off: it waits for the next commit that has content, so a task with a branch becomes one commit on main, and its state lives on that branch until the merge.",
-      "default": true
-    }
-  }
+  "keywords": ["tasks", "backlog", "workflow", "planning"]
 }

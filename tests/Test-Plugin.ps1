@@ -189,8 +189,6 @@ Test-Case 'no living file names AGENTS.md as the rules' {
 
 $script:ConfigDefaults = @{ create_branch = $true; create_pull_request = $false
                             squash_on_merge = $true; commit_state_changes = $true }
-$script:ConfigOptionKeys = @('type', 'title', 'description', 'required', 'default',
-                             'options', 'multiple', 'sensitive', 'min', 'max')
 
 function Get-TaskConfig {
     param([string] $Text)
@@ -349,38 +347,33 @@ Test-Case 'a heading that cannot make a slug is rejected' {
 Write-Section 'plugin configuration'
 
 
-Test-Case 'the manifest declares all four configuration options' {
+Test-Case 'the manifest declares no configuration of its own' {
+    # Tasks.md frontmatter is the only place a value is configured. A userConfig
+    # block would be a second home for the same four keys, answered per machine,
+    # which the protocol no longer reads and a second agent could not see.
     $manifest = Get-JsonFile '.claude-plugin/plugin.json'
-    Assert-True ($null -ne $manifest.userConfig) 'plugin.json must declare userConfig'
+    Assert-True ($null -eq $manifest.userConfig) 'plugin.json must declare no userConfig'
+}
 
-    foreach ($pair in @(@('create_branch', $true), @('create_pull_request', $false),
-                        @('squash_on_merge', $true), @('commit_state_changes', $true))) {
-        $option = $manifest.userConfig.($pair[0])
-        Assert-True ($null -ne $option) "userConfig.$($pair[0]) is missing"
-        Assert-Equal 'boolean' $option.type "type of $($pair[0])"
-        Assert-Equal $pair[1] $option.default "default of $($pair[0])"
-        Assert-True (-not [string]::IsNullOrWhiteSpace($option.title)) "title of $($pair[0])"
-        Assert-True (-not [string]::IsNullOrWhiteSpace($option.description)) "description of $($pair[0])"
+Test-Case 'the protocol table states every key and its default' {
+    # The defaults used to be asserted against the manifest. The protocol table is
+    # now the only place they are written down, so it is the only place to guard.
+    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    foreach ($key in $script:ConfigDefaults.Keys) {
+        $default = if ($script:ConfigDefaults[$key]) { 'true' } else { 'false' }
+        $row = '\|\s*`' + [regex]::Escape($key) + '`\s*\|\s*`' + $default + '`\s*\|'
+        Assert-True ($body -match $row) "the defaults table must state $key as $default"
     }
 }
 
-Test-Case 'no userConfig option carries a key Claude Code would reject' {
-    # userConfig options are strict objects: an unknown key stops the plugin loading.
-    $manifest = Get-JsonFile '.claude-plugin/plugin.json'
-    foreach ($option in $manifest.userConfig.PSObject.Properties) {
-        foreach ($field in $option.Value.PSObject.Properties.Name) {
-            Assert-True ($script:ConfigOptionKeys -contains $field) "userConfig.$($option.Name).$field is not a documented field"
-        }
-    }
-}
-
-Test-Case 'the protocol states the keys, the layers and the precedence' {
+Test-Case 'the protocol states the keys and the precedence' {
     $body = Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw
     foreach ($rule in @('create_branch', 'create_pull_request', 'squash_on_merge',
                         'commit_state_changes',
-                        'Tasks.md', '${user_config.', 'frontmatter', 'recedence')) {
+                        'Tasks.md', 'frontmatter', 'recedence')) {
         Assert-True ($body -match [regex]::Escape($rule)) "the configuration section must state '$rule'"
     }
+    Assert-True (-not ($body -match 'user_config')) 'the protocol must read no per-machine configuration layer'
 }
 
 Test-Case 'the protocol states that a key is a ceiling, not a default' {
@@ -598,10 +591,6 @@ Test-Case 'the human-facing files say the key decides a home too' {
         $text = (Get-Content (Join-Path $root $path) -Raw) -replace "`r`n", "`n"
         Assert-True ($text -match $expected[$path]) "$path must say the key also decides where the state lives"
     }
-
-    $plugin = Get-Content (Join-Path $root '.claude-plugin/plugin.json') -Raw | ConvertFrom-Json
-    $description = $plugin.userConfig.commit_state_changes.description
-    Assert-True ($description -match 'where the state lives') 'plugin.json must say the key also decides where the state lives'
 }
 
 Test-Case 'the use cases behind the rule are written down' {
