@@ -108,6 +108,8 @@ file: [remove-the-plugin-config-layer.md](remove-the-plugin-config-layer.md)
 - The keys describe the repository, not the person: they decide how work lands in that git history, so every human and every agent on the backlog must read the same values. A `userConfig` value is per-machine and uncommitted, so the same clone behaves differently elsewhere.
 - It is also half-broken. The protocol text handed to `/task:task` in this repository rendered `create_branch` as `false` against its own declared default of `true`, and delivered `squash_on_merge` and `commit_state_changes` as the literal strings `${user_config.squash_on_merge}` and `${user_config.commit_state_changes}`. Only the `Tasks.md` frontmatter winning kept the runs correct.
 
-### pull request url [planning, high]
+### pull request url [done, high]
+
+file: [pull-request-url.md](pull-request-url.md)
 
 - from dark-factory-plugin, pull request url belongs to task plugin.

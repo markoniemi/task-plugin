@@ -188,7 +188,13 @@ Test-Case 'no living file names AGENTS.md as the rules' {
 }
 
 $script:ConfigDefaults = @{ create_branch = $true; create_pull_request = $false
-                            squash_on_merge = $true; commit_state_changes = $true }
+                            squash_on_merge = $true; commit_state_changes = $true
+                            pull_request_url = '' }
+# Four keys are booleans and one is a string, so "a bad value" means something
+# different per key. See Configuration in skills/task/SKILL.md.
+$script:ConfigTypes = @{ create_branch = 'boolean'; create_pull_request = 'boolean'
+                         squash_on_merge = 'boolean'; commit_state_changes = 'boolean'
+                         pull_request_url = 'string' }
 
 function Get-TaskConfig {
     param([string] $Text)
@@ -205,6 +211,7 @@ function Get-TaskConfig {
             $key = $matches[1]
             $value = $matches[2]
             if (-not $config.ContainsKey($key)) { continue }
+            if ($script:ConfigTypes[$key] -eq 'string') { $config[$key] = $value; continue }
             if ($value -eq 'true') { $config[$key] = $true }
             elseif ($value -eq 'false') { $config[$key] = $false }
             else { throw "$key must be true or false, not '$value'" }
@@ -360,8 +367,10 @@ Test-Case 'the protocol table states every key and its default' {
     # now the only place they are written down, so it is the only place to guard.
     $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
     foreach ($key in $script:ConfigDefaults.Keys) {
-        $default = if ($script:ConfigDefaults[$key]) { 'true' } else { 'false' }
-        $row = '\|\s*`' + [regex]::Escape($key) + '`\s*\|\s*`' + $default + '`\s*\|'
+        $default = if ($script:ConfigTypes[$key] -eq 'string') { '""' }
+                   elseif ($script:ConfigDefaults[$key]) { 'true' }
+                   else { 'false' }
+        $row = '\|\s*`' + [regex]::Escape($key) + '`\s*\|\s*`' + [regex]::Escape($default) + '`\s*\|'
         Assert-True ($body -match $row) "the defaults table must state $key as $default"
     }
 }
@@ -612,9 +621,11 @@ Test-Case 'configuration is read from the frontmatter over the defaults' {
         @{ Name = 'squash off';      Text = "---`nsquash_on_merge: false`n---`n# Backlog";  Branch = $true;  Pr = $false; Squash = $false; State = $true },
         @{ Name = 'state off';       Text = "---`ncommit_state_changes: false`n---`n";      Branch = $true;  Pr = $false; Squash = $true;  State = $false },
         @{ Name = 'both set';        Text = "---`ncreate_branch: false`ncreate_pull_request: true`n---`n"; Branch = $false; Pr = $true; Squash = $true; State = $true },
-        @{ Name = 'all four set';    Text = "---`ncreate_branch: true`ncreate_pull_request: false`nsquash_on_merge: false`ncommit_state_changes: false`n---`n"; Branch = $true; Pr = $false; Squash = $false; State = $false },
+        @{ Name = 'all five set';    Text = "---`ncreate_branch: true`ncreate_pull_request: false`nsquash_on_merge: false`ncommit_state_changes: false`npull_request_url: https://gitlab.com/acme/widgets`n---`n"; Branch = $true; Pr = $false; Squash = $false; State = $false; Url = 'https://gitlab.com/acme/widgets' },
         @{ Name = 'unknown key';     Text = "---`nwhatever: 3`n---`n";                      Branch = $true;  Pr = $false; Squash = $true;  State = $true },
-        @{ Name = 'not at the top';  Text = "# Backlog`n`n---`nsquash_on_merge: false`n---`n"; Branch = $true; Pr = $false; Squash = $true; State = $true }
+        @{ Name = 'not at the top';  Text = "# Backlog`n`n---`nsquash_on_merge: false`n---`n"; Branch = $true; Pr = $false; Squash = $true; State = $true },
+        @{ Name = 'a host url';      Text = "---`npull_request_url: https://github.com/acme/widgets`n---`n"; Branch = $true; Pr = $false; Squash = $true; State = $true; Url = 'https://github.com/acme/widgets' },
+        @{ Name = 'a url with no value'; Text = "---`npull_request_url:`n---`n";             Branch = $true;  Pr = $false; Squash = $true;  State = $true }
     )
     foreach ($case in $cases) {
         $config = Get-TaskConfig $case.Text
@@ -622,14 +633,49 @@ Test-Case 'configuration is read from the frontmatter over the defaults' {
         Assert-Equal $case.Pr $config['create_pull_request'] "create_pull_request with $($case.Name)"
         Assert-Equal $case.Squash $config['squash_on_merge'] "squash_on_merge with $($case.Name)"
         Assert-Equal $case.State $config['commit_state_changes'] "commit_state_changes with $($case.Name)"
+
+        # A case that says nothing about the URL expects the default, which is empty.
+        $url = if ($case.ContainsKey('Url')) { $case.Url } else { '' }
+        Assert-Equal $url $config['pull_request_url'] "pull_request_url with $($case.Name)"
     }
 }
 
 Test-Case 'a value that is not a boolean is rejected' {
-    $rejected = $false
-    try { Get-TaskConfig "---`ncreate_branch: yes`n---`n" }
-    catch { $rejected = $true }
-    Assert-True $rejected 'create_branch: yes must be rejected, not guessed at'
+    foreach ($text in @("---`ncreate_branch: yes`n---`n",
+                        "---`ncreate_pull_request: https://github.com/acme/widgets`n---`n")) {
+        $rejected = $false
+        try { Get-TaskConfig $text } catch { $rejected = $true }
+        Assert-True $rejected "a boolean key must reject the value in: $text"
+    }
+}
+
+Test-Case 'the string key is carried through, not parsed as a boolean' {
+    # pull_request_url is the one key whose value is neither true nor false, so the
+    # boolean rule must not reach it. It is carried verbatim, including a value that
+    # the protocol will go on to refuse as a host it cannot drive.
+    foreach ($url in @('https://github.com/acme/widgets',
+                       'https://bitbucket.org/acme/widgets',
+                       'https://github.example.com/acme/widgets')) {
+        $config = Get-TaskConfig "---`npull_request_url: $url`n---`n"
+        Assert-Equal $url $config['pull_request_url'] "pull_request_url carries $url"
+    }
+}
+
+Test-Case 'the protocol states the string key, its refusal and the hosts it drives' {
+    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    $host_md = (Get-Content (Join-Path $root 'skills/task/references/host.md') -Raw) -replace "`r`n", "`n"
+
+    Assert-True ($body -match 'pull_request_url') 'the protocol must name pull_request_url'
+    Assert-True ($body -match 'Four are booleans') 'the protocol must say that not every key is a boolean'
+    # The prose wraps, so every multi-word match here tolerates a line break.
+    Assert-True ($body -match '(?s)pull_request_url.{0,300}refused\s+by\s+name') 'the protocol must say an undrivable host is refused by name'
+
+    Assert-True ($host_md -match 'pull_request_url') 'the host reference must resolve the host from the key'
+    Assert-True ($host_md -match 'git remote get-url origin') 'the host reference must keep the origin fallback'
+    Assert-True ($host_md -match '(?s)refused\s+by\s+name.{0,500}in_progress') 'the host reference must leave a refused task at in_progress'
+    foreach ($driveable in @('github\.com', 'gitlab\.com')) {
+        Assert-True ($host_md -match $driveable) "the host reference must name $($driveable -replace '\\', '') as drivable"
+    }
 }
 
 Test-Case 'this project states its own configuration' {
@@ -641,6 +687,7 @@ Test-Case 'this project states its own configuration' {
                        'commit_state_changes')) {
         Assert-True ($config[$key] -is [bool]) "$key must be a boolean"
     }
+    Assert-True ($config['pull_request_url'] -is [string]) 'pull_request_url must be a string'
 }
 
 Write-Section 'the init skill'
@@ -666,6 +713,12 @@ Test-Case 'the backlog template is a valid backlog' {
     Assert-Equal $false $config['create_pull_request'] 'the template default for create_pull_request'
     Assert-Equal $true $config['squash_on_merge'] 'the template default for squash_on_merge'
     Assert-Equal $true $config['commit_state_changes'] 'the template default for commit_state_changes'
+
+    # pull_request_url is deliberately absent from the template's frontmatter: it is
+    # empty by default, and an empty fifth line in every new backlog is noise. The
+    # paragraph under the frontmatter still has to say the key exists.
+    Assert-Equal '' $config['pull_request_url'] 'the template must leave pull_request_url unset'
+    Assert-True ($text -match 'pull_request_url') 'the template must still name pull_request_url'
 
     foreach ($status in @('draft', 'planning', 'plan_review', 'planned',
                           'in_progress', 'in_review', 'changes_requested',

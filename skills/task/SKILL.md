@@ -161,7 +161,8 @@ the more recently written of two copies as the true one.
 
 ## Configuration
 
-Four keys decide what the transitions may do. All four are booleans.
+Five keys decide what the transitions may do. Four are booleans;
+`pull_request_url` is a string.
 
 | Key | Default | What it decides |
 | :- | :- | :- |
@@ -169,6 +170,7 @@ Four keys decide what the transitions may do. All four are booleans.
 | `create_pull_request` | `false` | Reaching `in_review` opens a request on the host. |
 | `squash_on_merge` | `true` | Merging a task branch squashes it into one commit. |
 | `commit_state_changes` | `true` | A status change is a commit of its own. |
+| `pull_request_url` | `""` | Where requests are created and tracked, when `origin` does not say. |
 
 Precedence for each key, highest first:
 
@@ -190,9 +192,11 @@ for nothing and holds no settings, so a key is either written down in the projec
 that the task belongs to or left at its default — never answered per machine,
 where a second agent or a fresh clone could not read it.
 
-An unknown key in that frontmatter is ignored. A value that is neither `true` nor
-`false` is not guessed at: stop and ask the human to fix it. A frontmatter block
-that is not at the very top of `Tasks.md` is not configuration.
+An unknown key in that frontmatter is ignored, and a bad value is never guessed at:
+stop and ask the human to fix it. For the four booleans a bad value is anything but
+`true` or `false`; for `pull_request_url` it is anything that is not a URL with a
+scheme and a host. A frontmatter block that is not at the very top of `Tasks.md` is
+not configuration.
 
 The first two keys are a **ceiling, not a default**: `false` takes the thing away
 from every task and nothing per task overrides it, and `true` only permits it —
@@ -223,6 +227,17 @@ defaults on.
 
 Off never means rewriting history: a status change already committed stays its own
 commit, and nothing is reset, amended or force-pushed to collapse it.
+
+`pull_request_url` is not a ceiling and not a default either. Empty — which it is
+unless a project says otherwise — means the host is derived from `origin`, which is
+what `skills/task/references/host.md` does today. A value **replaces that
+derivation**: that URL is the host, and the tool comes from it. It is not a second
+way to create a request, and it never opens one that `create_pull_request` has not
+permitted; with requests off it is ignored.
+
+Only `github.com` and `gitlab.com` can be driven. A `pull_request_url` on any other
+host — a self-hosted GitHub or GitLab, a Bitbucket repository — is **refused by
+name** rather than attempted (see `skills/task/references/host.md`).
 
 `create_pull_request: true` together with `create_branch: false` is a
 contradiction: there is no branch to open a request from. Report it and stop
@@ -287,7 +302,10 @@ read. With `create_pull_request` off, nothing is pushed and nothing is opened: s
 is no branch. With `create_pull_request` on, push the branch, open the request as
 `${CLAUDE_PLUGIN_ROOT}/skills/task/references/host.md` describes — read that file
 now — add its URL to the task file as a `pr:` line under the frontmatter, and set
-`in_review`.
+`in_review`. That file resolves the host from `pull_request_url` or from `origin`,
+and refuses a host it cannot drive: when it does, the work stays committed and the
+task **stays at `in_progress`**, with the host named for the human to open the
+request there by hand.
 
 Either way, append a `## How to review` section to the task file first — on
 `main` with `commit_state_changes` on, so write it there and leave the branch

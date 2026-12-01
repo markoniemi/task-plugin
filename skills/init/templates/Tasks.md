@@ -23,6 +23,12 @@ the merge. The first two are ceilings: `false` takes the
 thing away from every task, whatever else is written down. Edit them here and the
 next task follows them.
 
+One more key is not written above because it is empty by default:
+`pull_request_url`, where requests are created and tracked when `origin` is not the
+review host. Empty means the host comes from `origin`. Only `github.com` and
+`gitlab.com` can be driven, so any other host is refused by name rather than
+attempted.
+
 Entry format: `### [<kind>: ]<short title> [<status>, <priority>]` plus a short
 explanation. Once the AI has created the task file, it adds a `file: <link>` line
 under the heading and keeps the brackets up to date as the status changes. An entry

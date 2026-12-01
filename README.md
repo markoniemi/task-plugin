@@ -87,6 +87,7 @@ Four values, stated in YAML frontmatter at the very top of your project's
 | `create_pull_request` | `false` | Reaching `in_review` pushes the branch and opens a pull request on GitHub, or a merge request on GitLab. The host then does the merging. |
 | `squash_on_merge` | `true` | Merging a task branch squashes it into one commit on `main`, with a message written to your project's own conventions. Off: the merge is a fast-forward. |
 | `commit_state_changes` | `true` | A status change is a commit of its own, which is what tells a second agent that a task is taken, and the task file and its brackets live on `main`. Off: the change rides on the next commit that has content, so a task with a branch lands as one commit, and its state lives on that branch until the merge. |
+| `pull_request_url` | `""` | Where requests are created and tracked, for a repository whose `origin` is not the review host. Empty: the host comes from `origin`. |
 
 ```markdown
 ---
@@ -107,6 +108,13 @@ The first two are ceilings, not defaults: `create_branch: false` means no task
 gets a branch, and nothing per task overrides it. `create_pull_request: true`
 needs `create_branch: true`, plus `gh` or `glab` authenticated for the `origin`
 remote; the plugin picks the tool from that remote.
+
+`pull_request_url` replaces that derivation, for a repository whose `origin` is not
+where its work is reviewed — a mirror, or a fork pushed to from elsewhere. Only
+`github.com` and `gitlab.com` can be driven, so a self-hosted GitHub or GitLab and
+a Bitbucket repository are **refused by name**: the task stays at `in_progress` and
+the host is named for you to open the request there by hand. Empty, the default,
+means the host comes from `origin` as before.
 
 `squash_on_merge` governs only the merge the agent runs itself — a task branch
 with no request. With no branch nothing is merged, and with a request the host
