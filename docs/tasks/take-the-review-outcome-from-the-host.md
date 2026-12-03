@@ -1,6 +1,6 @@
 ---
 id: take-the-review-outcome-from-the-host
-status: plan_review
+status: done
 priority: medium
 kind: feature
 branch: feature/take-the-review-outcome-from-the-host
@@ -144,3 +144,84 @@ All three are answered, each confirming the proposal. Nothing is open.
    GitHub's field explicitly, and for GitLab read the merge state only. The merge
    is the signal this design rests on and it exists on both hosts; a GitLab
    approval mapping that cannot be tested here is not worth guessing at.
+
+## How to review
+
+The work is on `feature/take-the-review-outcome-from-the-host`, seven files, one
+commit. `create_pull_request` is off in this repository, so there is no request to
+read — which is also why none of this could be exercised against a live host.
+
+1. `git diff main...feature/take-the-review-outcome-from-the-host --stat` — seven
+   files, 94 insertions, 25 deletions. Nothing outside the protocol, the two
+   READMEs, `docs/UseCases.md`, the suite and the version.
+2. Read `## The outcome at `in_review`` in
+   `skills/task/references/pull-request.md`. Five rows; the agent acts on two of
+   them. The row to check hardest is `reviewDecision: APPROVED`, not merged →
+   **nothing**: that is open question 2's answer, and the one place a reader might
+   expect automation and must not find it.
+3. Read the `in_review` → `approved` line in `skills/task/SKILL.md`'s index. It
+   must still open with **human only** and still say the agent never writes
+   `approved`. If that sentence is gone, the design went wrong rather than the
+   prose.
+4. `powershell -NoProfile -File tests\Test-Plugin.ps1` → `passed 87, failed 0,
+   skipped 0`. It was 85 before this task.
+5. The two new guards were forced to fail before being trusted, three asserts in
+   three runs:
+   * `| a review that rejected it | set it back |` in place of the
+     `CHANGES_REQUESTED` row → `FAIL every request outcome is written down: a
+     rejected request must go to changes_requested`.
+   * **the agent never writes `approved`** reworded in *both* files → `FAIL
+     nothing tells the agent to set approved: the protocol must say the agent
+     never writes approved`. Reworded in `pull-request.md` alone the suite stayed
+     green, because `Get-ProtocolText` found `SKILL.md`'s copy — correct, and
+     worth knowing: the assertion is about the protocol, not about one file.
+   * a row `| `reviewDecision: APPROVED` | set `approved` |` added → `FAIL nothing
+     tells the agent to set approved: nothing in the protocol may tell the agent
+     to set approved`.
+6. `docs/UseCases.md` case C, steps 3 to 5. Step 3 is now "the human merges the
+   request" and nothing asks them to write a status. Cases A and B are untouched —
+   `git diff main...feature/take-the-review-outcome-from-the-host --
+   docs/UseCases.md` shows two hunks, both inside case C.
+7. Sizes, on this clean tree: `pull-request.md` 1,858 → 3,586 bytes and
+   `SKILL.md` 15,453 → 15,771 against a ceiling of 15,800. That 29-byte headroom
+   is real and the next change to `SKILL.md` will hit it.
+
+## Result
+
+All ten steps ran. Step 2 — the missing-tool path — needed no change: "report it
+and stay where you are" already reads correctly for a task at `in_review`, where
+staying put is the right answer. `approved` → `done` is untouched, as open
+question 1 asked: a human who writes `approved` by hand still lands exactly as
+before, and the suite's existing cases for that transition passed unchanged.
+
+**What it cost against what the plan said.** The plan estimated
+`pull-request.md` would grow "by roughly 800 chars". It grew 1,728, from 1,858 to
+3,586 bytes — a factor of 2.2 off, and the reason is the five-row table plus the
+three paragraphs that say why two of those rows are deliberately inert. The
+rejected-but-written-down cases are most of the weight, and they are the part a
+reader cannot work out alone, so the overrun bought the right thing. Ceilings
+moved with it: 1,900 → 3,700 for the file, 23,000 → 25,000 for the protocol as a
+whole, which is now 24,642 bytes.
+
+`SKILL.md` took 318 bytes for the index clause and sits at 15,771 against a
+ceiling of **15,800**. That is 29 bytes of headroom and the next change there
+fails the budget case. Deliberate — raising a ceiling nothing has earned is how
+this file reached 19,748 in the first place — but it means the next task touching
+the index pays for a decision about the ceiling, not just its own change. The
+weight the request path added is paid only by a run that opens or reads a
+request, which is what the reference file is for.
+
+**The suite went 85 → 87**, and both new cases were forced to fail before being
+trusted. One of those probes found something about the split that landed
+yesterday: rewording **the agent never writes `approved`** in `pull-request.md`
+alone left the suite green, because `Get-ProtocolText` found `SKILL.md`'s copy.
+Correct behaviour — the assertion is about the protocol, not about one file — but
+it means a presence assertion now tolerates a rule existing in only one of the
+places a reader might look. Worth knowing before the next guard is written on
+`Get-ProtocolText`.
+
+**What is not tested.** `create_pull_request` is off in this repository, so not
+one row of the outcome table has been exercised against a live host. The guards
+assert the rules are written down, which is all a prose protocol can assert; the
+first real check is a project with requests on. `dark-factory`'s `run-factory` is
+the reader that would do it, and that entry belongs in that repository.

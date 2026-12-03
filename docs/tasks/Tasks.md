@@ -48,7 +48,7 @@ file: [use-agents.md](use-agents.md)
 
 - should there be a config value that states whether agents should be used or not?
 
-### feature: take the review outcome from the host [plan_review, medium]
+### feature: take the review outcome from the host [done, medium]
 
 file: [take-the-review-outcome-from-the-host.md](take-the-review-outcome-from-the-host.md)
 
@@ -60,6 +60,8 @@ file: [take-the-review-outcome-from-the-host.md](take-the-review-outcome-from-th
 - A request closed without merging is still `cancelled`, human only. Leave it alone.
 
 ### feature: put how to review in the request body [draft, low]
+
+file: [put-how-to-review-in-the-request-body.md](put-how-to-review-in-the-request-body.md)
 
 - Use case C in `docs/UseCases.md`: the branch carries work only, so the request's diff holds no task file and `## How to review` is not in the request. It is on `main` at a stable path, readable in a browser without a checkout, but a reviewer opens the request first and finds nothing telling them how to review it.
 - Write the request body from the task file's `## How to review` when the request is opened, and refresh it when `changes_requested` → `in_review` pushes new commits. A reviewer reads the description before any diff, so the body is better placed than a file in the diff would be.

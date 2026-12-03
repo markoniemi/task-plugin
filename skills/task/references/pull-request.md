@@ -22,10 +22,40 @@ Then the tool comes from the host, whichever way it was resolved: a `github.com`
 host uses `gh`, a `gitlab.com` host uses `glab`. GitLab calls the request a merge
 request.
 
-| Host | Open the request | Check it is merged |
+| Host | Open the request | Read the outcome |
 | :- | :- | :- |
-| GitHub | `gh pr create --fill --base main --head <branch>` | `gh pr view <branch> --json state,mergedAt` |
-| GitLab | `glab mr create --fill --target-branch main --source-branch <branch>` | `glab mr view <branch> --output json` |
+| GitHub | `gh pr create --fill --base main --head <branch>` | `gh pr view <branch> --json state,mergedAt,reviewDecision` |
+| GitLab | `glab mr create --fill --target-branch main --source-branch <branch>` | `glab mr view <branch> --output json`, which returns the whole object |
+
+One call answers both questions the host is ever asked: whether the request is
+merged, and what the review decided. So make one. `reviewDecision` is GitHub's
+field name; on GitLab read the merge state only, and treat its approvals as no
+decision rather than guessing at a mapping.
+
+## The outcome at `in_review`
+
+With requests on, the human's decision is recorded on the host before the task
+file hears about it, so read it there rather than ask for it a second time. The
+agent copies a fact and judges nothing — and **it never writes `approved`**, which
+stays the human's word. A merged request is the signal this rests on: nobody
+merges a request they rejected.
+
+| What the host says | What you do |
+| :- | :- |
+| merged | set `done` and delete the local branch, as `approved` → `done` describes |
+| `reviewDecision: CHANGES_REQUESTED` | set `changes_requested` |
+| `reviewDecision: APPROVED`, not merged | nothing: report that merging it is the human's, and leave the task at `in_review` |
+| open, with no decision yet | nothing: report that the review is waiting |
+| closed without merging | nothing: say so. That is `cancelled`, and `cancelled` is human only |
+
+There is no agent path out of an approved, unmerged request, and that is the
+design rather than an omission: merging is the human's in `approved` → `done` too,
+and a factory that merged its own work on an approval it read off the host would
+be deciding instead of transcribing. Report it every pass, for as long as it
+takes.
+
+A human who writes `approved` into the task file by hand is not stranded either:
+`approved` → `done` keeps working exactly as it does with no request.
 
 ## Any other host is refused by name
 

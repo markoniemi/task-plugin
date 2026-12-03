@@ -63,8 +63,10 @@ prefix means `task`. It decides what the branch is called, `feature/<slug>`,
 Statuses: `draft` → `planning` → `plan_review` → `planned` → `in_progress` →
 `in_review` → `approved` → `done`, with `changes_requested` back to `in_review`. A
 human moves `draft` → `planning`, accepts the plan at `plan_review`, reviews the
-diff at `in_review` and merges at `approved`; the agent does the rest. Priorities
-are `high`, `medium` and `low`.
+diff at `in_review` and merges at `approved`; the agent does the rest. With
+`create_pull_request` on, the review and the merge both happen on the host, and
+the agent takes a merged request straight to `done` — so `approved` is never
+written, by them or by it. Priorities are `high`, `medium` and `low`.
 
 `cancelled` is the other terminal status: the work will not happen, or it happened
 and was reverted — Jira's `Done` with the resolution `Won't Do`, GitHub's *closed

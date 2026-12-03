@@ -153,7 +153,9 @@ every kind.
 At `in_review` the task file carries a `## How to review` section: a few steps for
 seeing the change work, written by whoever implemented it. Start there rather than
 with the diff. Nothing records whether you followed it - moving the task to
-`approved` is the whole signal.
+`approved` is the whole signal. With `create_pull_request` on, approve and merge
+the request on the host instead: the AI reads that merge and sets `done` itself,
+and `approved` is never written at all.
 
 **What lands on `main`.** With `squash_on_merge` on, the work becomes one commit —
 plus one for each status change the AI committed on the way, unless

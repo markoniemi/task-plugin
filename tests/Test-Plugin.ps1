@@ -453,7 +453,8 @@ Test-Case 'the request path names both hosts and their commands' {
     # every invocation. The whole protocol is searched, or moving it would look like
     # deleting it.
     $both = Get-ProtocolText
-    foreach ($rule in @('gh pr create', 'gh pr view', 'glab mr create', 'glab mr view', 'origin')) {
+    foreach ($rule in @('gh pr create', 'gh pr view', 'glab mr create', 'glab mr view',
+                        'reviewDecision', 'origin')) {
         Assert-True ($both -match [regex]::Escape($rule)) "the request path must name '$rule'"
     }
     Assert-True (-not ($both -match 'uses no pull requests')) 'the "no pull requests" sentence must be gone'
@@ -475,6 +476,31 @@ Test-Case 'both transitions that need the host file name it' {
         Assert-True ($step.Length -gt 0) "the $($pair[0]) to $($pair[1]) transition was not found"
         Assert-True ($step -match 'references/pull-request\.md') "the $($pair[0]) to $($pair[1]) transition must name references/pull-request.md"
     }
+}
+
+Test-Case 'every request outcome is written down' {
+    # Four outcomes, and the agent acts on two. The two it must not act on are the
+    # ones a pass meets most often - a review that has not happened yet, and an
+    # approved request nobody merged - so leaving them to be worked out is what
+    # produces an agent that merges on its own initiative.
+    $both = Get-ProtocolText
+    foreach ($rule in @('reviewDecision', 'CHANGES_REQUESTED', 'closed without merging')) {
+        Assert-True ($both -match [regex]::Escape($rule)) "the request outcome must name '$rule'"
+    }
+    Assert-True ($both -match '(?s)merged.{0,120}\x60done\x60') 'a merged request must land the task at done'
+    Assert-True ($both -match '(?s)CHANGES_REQUESTED.{0,100}\x60changes_requested\x60') 'a rejected request must go to changes_requested'
+    Assert-True ($both -match '(?s)APPROVED.{0,200}\x60in_review\x60') 'an approved request nobody merged must stay at in_review'
+}
+
+Test-Case 'nothing tells the agent to set approved' {
+    # The status reserved for a human, and the one this design had to route around:
+    # a merged request goes to done directly, so no transcription of an APPROVED
+    # review into approved exists anywhere. Phrased on the whole protocol rather
+    # than on one section, because the sentence that matters lives in a reference
+    # file and the rule it guards belongs to all of them.
+    $both = Get-ProtocolText
+    Assert-True ($both -match 'never\s+writes\s+\x60approved\x60') 'the protocol must say the agent never writes approved'
+    Assert-True (-not ($both -match '(?i)sets?\s+\x60?approved')) 'nothing in the protocol may tell the agent to set approved'
 }
 
 Test-Case 'the approved to done transition states both merge shapes' {
@@ -603,7 +629,7 @@ Test-Case 'every skill file stays within its budget' {
         'skills/init/SKILL.md'                        =  2300
         'skills/task/references/implementing.md'      =  3100
         'skills/task/references/landing.md'           =  2400
-        'skills/task/references/pull-request.md'      =  1900
+        'skills/task/references/pull-request.md'      =  3700
     }
     foreach ($path in $budget.Keys) {
         $size = (Get-Item (Join-Path $root $path)).Length
@@ -611,7 +637,10 @@ Test-Case 'every skill file stays within its budget' {
     }
 
     $whole = (Get-ProtocolFile | ForEach-Object { (Get-Item $_).Length } | Measure-Object -Sum).Sum
-    Assert-True ($whole -le 23000) "the protocol and its reference files are $whole chars, over the 23000 budget"
+    # pull-request.md doubled when the host's review outcome moved into it, and the
+    # whole budget moved with it. That weight is paid only by a run that opens or
+    # reads a request, which is what a reference file is for.
+    Assert-True ($whole -le 25000) "the protocol and its reference files are $whole chars, over the 25000 budget"
 }
 
 Write-Section 'where the state lives'

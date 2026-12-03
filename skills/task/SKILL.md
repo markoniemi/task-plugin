@@ -279,7 +279,11 @@ now.
 reads the branch diff, the commits on `main` when there is no branch, or the open
 request on the host. Nothing tracks whether they did: the status reaching
 `approved` is the whole signal. Accepted → `approved`. Otherwise →
-`changes_requested`.
+`changes_requested`. With `create_pull_request` on, that decision is recorded on
+the host first, so the agent reads it there: a merged request goes to `done` and a
+rejected one to `changes_requested`, and **the agent never writes `approved`**;
+see `${CLAUDE_PLUGIN_ROOT}/skills/task/references/pull-request.md` — read that
+file now.
 
 **`changes_requested` → `in_review`** — the agent's: fixes what the review asked
 for where the work lives, commits, and sets `in_review` again; see

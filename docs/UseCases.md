@@ -81,26 +81,28 @@ back. That is the price of one register.
 1. Steps 1 to 3 of case B, plus the push, the open request and the `pr:` line.
 2. The human reviews on GitHub, in a browser, possibly with no clone at all, and
    approves the request there.
-3. **The approval now exists in two places and only one of them is the
-   protocol's.** GitHub says approved; the task file says `in_review`. The
-   factory never merges a request, so nothing moves until the task file says
-   `approved`.
-4. So the human also writes `approved` to the task file on `main` — one bracket
-   and one frontmatter line, which they can do in GitHub's own web editor. That
-   is only safe because the branch never writes `Tasks.md` or a task file: the
-   edit cannot conflict with the open request.
-5. The human merges the request. The next pass reads `main`, sees `approved`,
-   confirms the merge, deletes the local branch, sets `done`.
+3. **The human merges the request.** That is the whole of their part: they never
+   open the task file, and they write `approved` nowhere.
+4. The next pass reads the host for the task at `in_review`, finds the request
+   merged, deletes the local branch and sets `done` on `main`. A request the
+   human rejected instead reads `CHANGES_REQUESTED`, and the pass sets
+   `changes_requested`, which is already the agent's to fix. One `gh pr view`
+   answers both.
+5. An approved request nobody has merged is where the pass stops: it reports that
+   merging is the human's and leaves the task at `in_review`, every pass, for as
+   long as it takes.
 
 Three things this case shows that the local one hides:
 
 * The request's diff contains no task file, so `## How to review` is not in the
   request. It is on `main`, at a stable path, readable in the browser without a
   checkout — but a reviewer looks in the request first, so it has to be said.
-* The human's gate is on the host and the protocol's gate is in the file. Either
-  the human writes both, or something derives the second from the first.
-  Deriving it would mean an agent setting `approved`, which no transition
-  permits.
+* The human's gate is on the host and the protocol's gate is in the file, so one
+  of them has to derive from the other. Deriving `approved` would mean an agent
+  setting the one status reserved for a human, so the merge is read instead: it
+  is the human's own action, it means nobody rejected the work, and it lands the
+  task at `done` without `approved` ever being written. With requests on,
+  `approved` is a status the pipeline never occupies.
 * A collaborator who is not the factory's human reads remote `main` to see what
   is in flight. Only the brackets on `main` serve them at all.
 
