@@ -87,6 +87,40 @@ function Get-SkillFrontmatter {
     throw "skills/$SkillName/SKILL.md has no closing frontmatter delimiter"
 }
 
+function Get-ProtocolFile {
+    # The protocol is skills/task/SKILL.md plus the reference files its Transitions
+    # index points at. Discovered rather than listed, so a new reference file is
+    # covered by every assertion below the moment it is added.
+    $paths = @(Join-Path $root 'skills/task/SKILL.md')
+    return $paths + @(Get-ChildItem (Join-Path $root 'skills/task/references') -Filter '*.md' |
+                      Sort-Object Name | ForEach-Object { $_.FullName })
+}
+
+function Get-ProtocolText {
+    # Those files joined. Every assertion that a rule is *present* reads this, so
+    # moving a rule from the protocol into a reference file cannot look like
+    # deleting it. An assertion about *where* a rule lives names its file instead.
+    return ((Get-ProtocolFile | ForEach-Object { (Get-Content $_ -Raw) -replace "`r`n", "`n" }) -join "`n")
+}
+
+function Get-Transition {
+    param([string] $From, [string] $To)
+
+    # One transition's block, from whichever file holds it: its bold heading up to
+    # the next bold heading, the next section, or the end of the file. The index
+    # line in SKILL.md and the detail in references/ both match their transition,
+    # so the longest match is the one carrying the rules.
+    $pattern = '(?s)\n\*\*\x60?' + [regex]::Escape($From) + '.{0,40}' + [regex]::Escape($To) +
+               '(.*?)(?=\n\*\*\x60|\n##\s|\z)'
+    $best = ''
+    foreach ($path in Get-ProtocolFile) {
+        $text = (Get-Content $path -Raw) -replace "`r`n", "`n"
+        $found = [regex]::Match($text, $pattern)
+        if ($found.Success -and $found.Value.Length -gt $best.Length) { $best = $found.Value }
+    }
+    return $best
+}
+
 $skillNames = @('task', 'next-task', 'clean-tasks', 'init')
 
 Write-Section 'plugin manifest'
@@ -394,7 +428,7 @@ Test-Case 'the protocol states that a key is a ceiling, not a default' {
 Test-Case 'the protocol states both sides of commit_state_changes' {
     # The key is only useful if both readings are written down: what a status-only
     # change is, and what carries it when it is not its own commit.
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    $body = Get-ProtocolText
     Assert-True ($body -match 'status-only') 'the protocol must say what a status-only change is'
     Assert-True ($body -match 'next\s+commit\s+that\s+has\s+content') 'the protocol must say what carries the change when it is not its own commit'
     Assert-True ($body -match '(?s)Lazy branches.{0,600}commit_state_changes') 'Lazy branches must say a status change alone is not something to commit'
@@ -402,12 +436,12 @@ Test-Case 'the protocol states both sides of commit_state_changes' {
 }
 
 Test-Case 'commit_state_changes off never rewrites what is already committed' {
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    $body = Get-ProtocolText
     Assert-True ($body -match 'reset,\s+amended\s+or\s+force-pushed') 'the protocol must forbid collapsing a commit that is already made'
 }
 
 Test-Case 'the branch path survives the rewrite' {
-    $body = Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw
+    $body = Get-ProtocolText
     # Wrapped prose: match across whitespace, so the test does not dictate the wrap.
     Assert-True ($body -match 'create\s+the\s+branch\s+named\s+in') 'the protocol must still create the branch named in branch:'
     Assert-True ($body -match 'fast-forward') 'the local merge must still be stated'
@@ -416,10 +450,9 @@ Test-Case 'the branch path survives the rewrite' {
 Test-Case 'the request path names both hosts and their commands' {
     # The request path is in a file the protocol names rather than in the protocol:
     # create_pull_request is off by default, so those words are not worth reading on
-    # every invocation. Both are searched, or moving it would look like deleting it.
-    $body = Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw
-    $referenced = Get-Content (Join-Path $root 'skills/task/references/host.md') -Raw
-    $both = $body + "`n" + $referenced
+    # every invocation. The whole protocol is searched, or moving it would look like
+    # deleting it.
+    $both = Get-ProtocolText
     foreach ($rule in @('gh pr create', 'gh pr view', 'glab mr create', 'glab mr view', 'origin')) {
         Assert-True ($both -match [regex]::Escape($rule)) "the request path must name '$rule'"
     }
@@ -429,25 +462,25 @@ Test-Case 'the request path names both hosts and their commands' {
 Test-Case 'both transitions that need the host file name it' {
     # Moving the request path out is the one cut that could make the agent do less
     # rather than say less: it only works if the transition that needs the file says
-    # so at the moment it needs it.
-    Assert-True (Test-Path (Join-Path $root 'skills/task/references/host.md')) 'skills/task/references/host.md is missing'
+    # so at the moment it needs it. The file was host.md until the transitions were
+    # split out beside it; nothing may point at the old name.
+    Assert-True (Test-Path (Join-Path $root 'skills/task/references/pull-request.md')) 'skills/task/references/pull-request.md is missing'
+    Assert-True (-not (Test-Path (Join-Path $root 'skills/task/references/host.md'))) 'references/host.md is back; it was renamed to pull-request.md'
     $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
     Assert-True (-not ($body -match '(?m)^##\s+The host')) 'the request path must not be back in the protocol'
+    Assert-True (-not ((Get-ProtocolText) -match 'references/host\.md')) 'the protocol still names references/host.md'
 
     foreach ($pair in @(@('in_progress', 'in_review'), @('approved', 'done'))) {
-        $pattern = '(?s)\n\*\*\x60' + $pair[0] + '.{0,30}' + $pair[1] + '(.*?)(?=\n\*\*\x60|\n##\s)'
-        $step = [regex]::Match($body, $pattern).Value
+        $step = Get-Transition $pair[0] $pair[1]
         Assert-True ($step.Length -gt 0) "the $($pair[0]) to $($pair[1]) transition was not found"
-        Assert-True ($step -match 'references/host\.md') "the $($pair[0]) to $($pair[1]) transition must name references/host.md"
+        Assert-True ($step -match 'references/pull-request\.md') "the $($pair[0]) to $($pair[1]) transition must name references/pull-request.md"
     }
 }
 
 Test-Case 'the approved to done transition states both merge shapes' {
     # squash_on_merge only means anything where the agent merges itself, so the
     # commands and the no-ops belong in that transition, not just in the table.
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
-    $pattern = '(?s)\n\*\*\x60approved.{0,30}done(.*?)(?=\n\*\*\x60|\n##\s)'
-    $step = [regex]::Match($body, $pattern).Value
+    $step = Get-Transition 'approved' 'done'
     Assert-True ($step.Length -gt 0) 'the approved to done transition was not found'
 
     foreach ($rule in @('squash_on_merge', 'git merge --squash', 'git branch -D',
@@ -471,9 +504,7 @@ Test-Case 'the squashed commit message is the project-s, not the plugin-s' {
     # way it writes any commit in the repository. Rules about subjects, moods,
     # lengths or type prefixes belong to the project, so the protocol must not grow
     # them - and it must not spend the tokens either, since it is read every time.
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
-    $pattern = '(?s)\n\*\*\x60approved.{0,30}done(.*?)(?=\n\*\*\x60|\n##\s)'
-    $step = [regex]::Match($body, $pattern).Value
+    $step = Get-Transition 'approved' 'done'
     Assert-True ($step.Length -gt 0) 'the approved to done transition was not found'
 
     foreach ($prescription in @('Conventional Commit', 'imperative', 'subject line',
@@ -491,20 +522,21 @@ Test-Case 'the squashed commit message is the project-s, not the plugin-s' {
 Test-Case 'cancelling is human-only and never rewrites what landed' {
     # The whole value of the status is that it costs nothing to set. An agent that
     # cancels by itself, or that reverts main to make a cancellation true, makes it
-    # expensive instead.
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
-    $pattern = '(?s)\n\*\*any.{0,30}cancelled(.*?)(?=\n\*\*\x60|\n##\s)'
-    $step = [regex]::Match($body, $pattern).Value
+    # expensive instead. The gate is whole in the index; the cleanup it leads to is
+    # in a reference file, so both are read.
+    $step = Get-Transition 'any' 'cancelled'
     Assert-True ($step.Length -gt 0) 'the cancelled transition was not found'
-
     Assert-True ($step -match 'human only') 'cancelling must be stated as human only'
-    Assert-True ($step -match 'git branch -D') 'the unmerged branch must be deleted'
-    Assert-True ($step -match 'Never revert') 'the transition must refuse to undo what landed'
+
+    $pickup = [regex]::Match((Get-ProtocolText), '(?s)\n\*\*Picking a \x60cancelled\x60 task up(.*?)(?=\n##\s|\z)').Value
+    Assert-True ($pickup.Length -gt 0) 'the rules for picking a cancelled task up were not found'
+    Assert-True ($pickup -match 'git branch -D') 'the unmerged branch must be deleted'
+    Assert-True ($pickup -match 'Never revert') 'the cleanup must refuse to undo what landed'
 
     # Naming git revert to hand it to the human is the point; prescribing it as a
     # command of this transition is what must not happen. Commands this protocol
     # tells the agent to run are in fenced blocks, so that is where to look.
-    foreach ($block in [regex]::Matches($step, '(?s)\x60\x60\x60(.*?)\x60\x60\x60')) {
+    foreach ($block in [regex]::Matches(($step + "`n" + $pickup), '(?s)\x60\x60\x60(.*?)\x60\x60\x60')) {
         foreach ($forbidden in @('git revert', 'git reset', 'git push')) {
             Assert-True (-not ($block.Groups[1].Value -match [regex]::Escape($forbidden))) "the cancelled transition prescribes '$forbidden'"
         }
@@ -554,17 +586,32 @@ Test-Case 'every skill file stays within its budget' {
     # unreasonable, and nothing noticed the sum. These ceilings are a prompt to think,
     # not a wall: a rule worth its tokens is worth raising a number here deliberately,
     # in the same commit that adds it.
+    #
+    # SKILL.md is 15,453 since the transitions moved into references/. Those files
+    # are read one at a time, by the transition that needs one, so they have their
+    # own ceilings - and the whole protocol has one too, because per-file ceilings
+    # alone can be met by adding another file.
+    #
+    # The sizes are bytes as checked out on Windows, where core.autocrlf costs a
+    # byte per line: measure with (Get-Item <path>).Length on a clean tree, never on
+    # a working copy whose line endings you have changed, or the number moves under
+    # you by the file's line count.
     $budget = @{
-        'skills/task/SKILL.md'           = 19000
-        'skills/next-task/SKILL.md'      =  2600
-        'skills/clean-tasks/SKILL.md'    =  2600
-        'skills/init/SKILL.md'           =  2300
-        'skills/task/references/host.md' =  1800
+        'skills/task/SKILL.md'                        = 15800
+        'skills/next-task/SKILL.md'                   =  2600
+        'skills/clean-tasks/SKILL.md'                 =  2600
+        'skills/init/SKILL.md'                        =  2300
+        'skills/task/references/implementing.md'      =  3100
+        'skills/task/references/landing.md'           =  2400
+        'skills/task/references/pull-request.md'      =  1900
     }
     foreach ($path in $budget.Keys) {
         $size = (Get-Item (Join-Path $root $path)).Length
         Assert-True ($size -le $budget[$path]) "$path is $size chars, over its $($budget[$path]) budget"
     }
+
+    $whole = (Get-ProtocolFile | ForEach-Object { (Get-Item $_).Length } | Measure-Object -Sum).Sum
+    Assert-True ($whole -le 23000) "the protocol and its reference files are $whole chars, over the 23000 budget"
 }
 
 Write-Section 'where the state lives'
@@ -605,6 +652,84 @@ Test-Case 'the sections that lead to the state rule point at it' {
     foreach ($name in @('Backlog mirror', 'Configuration', 'Lazy branches')) {
         $section = Get-ProtocolSection $name
         Assert-True ($section -match 'Where the state lives') "$name must point at Where the state lives"
+    }
+}
+
+Write-Section 'the transitions index'
+
+$script:Transitions = @(@('draft', 'planning'), @('planning', 'plan_review'),
+                        @('plan_review', 'planned'), @('planned', 'in_progress'),
+                        @('in_progress', 'in_review'), @('in_review', 'approved'),
+                        @('changes_requested', 'in_review'), @('approved', 'done'),
+                        @('any', 'cancelled'))
+
+Test-Case 'the index covers every status and resolves every pointer' {
+    # The index is the only thing that says which transitions exist, and a run reads
+    # it before it reads anything else. A status it forgets is a status no run can
+    # act on; a pointer to a file that is not there leaves the agent with neither
+    # the rule nor an error.
+    $index = Get-ProtocolSection 'Transitions'
+    Assert-True ($index.Length -gt 0) 'the protocol has no Transitions section'
+
+    foreach ($status in @('draft', 'planning', 'plan_review', 'planned',
+                          'in_progress', 'in_review', 'changes_requested',
+                          'approved', 'done', 'cancelled')) {
+        Assert-True ($index -match [regex]::Escape($status)) "the index never names '$status'"
+    }
+    foreach ($pair in $script:Transitions) {
+        $pattern = '(?s)\n\*\*\x60?' + [regex]::Escape($pair[0]) + '.{0,40}' + [regex]::Escape($pair[1])
+        Assert-True ($index -match $pattern) "the index has no entry for $($pair[0]) -> $($pair[1])"
+    }
+    foreach ($named in [regex]::Matches($index, 'references/([a-z-]+\.md)')) {
+        $file = $named.Groups[1].Value
+        Assert-True (Test-Path (Join-Path $root "skills/task/references/$file")) "the index points at references/$file, which does not exist"
+    }
+}
+
+Test-Case 'every pointer in the index says to read the file now' {
+    # This sentence is the whole reason a reference file is safe. A pointer with no
+    # moment at which it is read is a silent failure: the agent that does not follow
+    # it gets the rule wrong and nothing fails.
+    # Matched across whitespace: the sentence wraps, and the test must not dictate
+    # where.
+    $index = Get-ProtocolSection 'Transitions'
+    foreach ($entry in ($index -split "`n`n")) {
+        if (-not ($entry -match 'references/[a-z-]+\.md')) { continue }
+        Assert-True ($entry -match 'read\s+that\s+file\s+now') "an index entry names a file without saying to read it now: $($entry.Trim().Substring(0, 50))"
+    }
+}
+
+Test-Case 'no transition is written out in two files' {
+    # Two copies of a rule is the failure this split could grow: the index keeps a
+    # heading for every transition, so a reference file that keeps one too must be
+    # the only one, and must be the file the index sends the agent to.
+    $index = Get-ProtocolSection 'Transitions'
+    foreach ($pair in $script:Transitions) {
+        $heading = '(?m)^\*\*\x60?' + [regex]::Escape($pair[0]) + '.{0,40}' + [regex]::Escape($pair[1])
+        $holders = @(Get-ChildItem (Join-Path $root 'skills/task/references') -Filter '*.md' |
+            Where-Object { ((Get-Content $_.FullName -Raw) -replace "`r`n", "`n") -match $heading } |
+            ForEach-Object { $_.Name })
+        Assert-True ($holders.Count -le 1) "$($pair[0]) -> $($pair[1]) is written out in $($holders -join ' and ')"
+
+        $entry = [regex]::Match($index, '(?s)\n\*\*\x60?' + [regex]::Escape($pair[0]) + '.{0,40}' +
+                                        [regex]::Escape($pair[1]) + '(.*?)(?=\n\*\*\x60|\n\*\*any|\z)').Value
+        if ($entry -match 'references/([a-z-]+\.md)') {
+            $named = $matches[1]
+            if ($holders.Count -eq 1) {
+                Assert-Equal $named $holders[0] "the index sends $($pair[0]) -> $($pair[1]) to a file that does not hold it"
+            }
+            else {
+                # A human-only gate keeps its whole rule in the index and still sends
+                # the agent on for the cleanup that follows it, as `cancelled` does.
+                # The file then holds work rather than the transition, so it is asked
+                # only to be about that status.
+                $text = (Get-Content (Join-Path $root "skills/task/references/$named") -Raw) -replace "`r`n", "`n"
+                Assert-True ($text -match [regex]::Escape($pair[1])) "the index sends $($pair[0]) -> $($pair[1]) to references/$named, which says nothing about it"
+            }
+        }
+        else {
+            Assert-Equal 0 $holders.Count "$($pair[0]) -> $($pair[1]) sits in a reference file the index does not name"
+        }
     }
 }
 
@@ -682,12 +807,14 @@ Test-Case 'the string key is carried through, not parsed as a boolean' {
 }
 
 Test-Case 'the protocol states the string key, its refusal and the hosts it drives' {
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
-    $host_md = (Get-Content (Join-Path $root 'skills/task/references/host.md') -Raw) -replace "`r`n", "`n"
+    $skill = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    $body = Get-ProtocolText
+    $host_md = (Get-Content (Join-Path $root 'skills/task/references/pull-request.md') -Raw) -replace "`r`n", "`n"
 
-    Assert-True ($body -match 'pull_request_url') 'the protocol must name pull_request_url'
-    Assert-True ($body -match 'Four are booleans') 'the protocol must say that not every key is a boolean'
-    # The prose wraps, so every multi-word match here tolerates a line break.
+    Assert-True ($skill -match 'pull_request_url') 'the protocol must name pull_request_url'
+    Assert-True ($skill -match 'Four are booleans') 'the protocol must say that not every key is a boolean'
+    # The prose wraps, so every multi-word match here tolerates a line break. The
+    # window is what stops the key and its refusal drifting into different files.
     Assert-True ($body -match '(?s)pull_request_url.{0,300}refused\s+by\s+name') 'the protocol must say an undrivable host is refused by name'
 
     Assert-True ($host_md -match 'pull_request_url') 'the host reference must resolve the host from the key'
@@ -839,11 +966,11 @@ Test-Case 'the protocol makes branch: conditional when it creates a task' {
 
 
 Test-Case 'the implementation transition owns the documentation' {
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
-    # The block runs from the planned heading to the next transition heading, and
-    # the phrases are matched across whitespace: the test must not dictate where
-    # the prose wraps, nor how many paragraphs a transition takes.
-    $step = [regex]::Match($body, '(?s)planned.{0,10}in_progress.{0,4}\*\*(.*?)(?=\n\*\*\x60)').Value
+    # The block runs from the planned heading to the next transition heading, in
+    # whichever file holds it, and the phrases are matched across whitespace: the
+    # test must not dictate where the prose wraps, nor how many paragraphs a
+    # transition takes.
+    $step = Get-Transition 'planned' 'in_progress'
     Assert-True ($step.Length -gt 0) 'the planned to in_progress transition was not found'
     Assert-True ($step -match 'documentation') 'that transition must say the implementation updates the documentation'
 
@@ -852,17 +979,16 @@ Test-Case 'the implementation transition owns the documentation' {
     Assert-True ($clean -match 'never\s+as\s+part\s+of\s+reaching') 'clean-tasks must keep its never-on-your-own guard'
 }
 Test-Case 'the review handover is part of reaching in_review' {
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
     # Each block runs to the next transition heading, which starts with a backtick;
     # bold text inside the prose does not. Phrases are matched across whitespace:
     # the test must not dictate where the prose wraps.
-    $step = [regex]::Match($body, '(?s)in_progress.{0,10}in_review.{0,4}\*\*(.*?)(?=\n\*\*\x60)').Value
+    $step = Get-Transition 'in_progress' 'in_review'
     Assert-True ($step.Length -gt 0) 'the in_progress to in_review transition was not found'
     Assert-True ($step -match '##\s+How\s+to\s+review') 'that transition must name the How to review section'
     Assert-True ($step -match 'not\s+run') 'that transition must require a step that was not run to say so'
     Assert-True ($step -match 'restate') 'that transition must cap the section, not restating the plan or the Result'
 
-    $appr = [regex]::Match($body, '(?s)in_review.{0,10}approved.{0,4}\*\*(.*?)(?=\n\*\*\x60)').Value
+    $appr = Get-Transition 'in_review' 'approved'
     Assert-True ($appr.Length -gt 0) 'the in_review to approved transition was not found'
     Assert-True ($appr -match 'How\s+to\s+review') 'that transition must point the human at the section'
     Assert-True ($appr -match 'approved.{0,40}signal|signal') 'that transition must say approved is the whole signal'
@@ -1041,8 +1167,8 @@ Test-Case 'the protocol states both routes out of draft, and both are human only
 }
 
 Test-Case 'the protocol says planned without a plan means implement it' {
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
-    $step = [regex]::Match($body, '(?s)\n\*\*\x60planned.{0,30}in_progress(.*?)(?=\n\*\*\x60)').Value
+    $body = Get-ProtocolText
+    $step = Get-Transition 'planned' 'in_progress'
     Assert-True ($step.Length -gt 0) 'the planned to in_progress transition was not found'
     Assert-True ($step -match 'Implementation\s+Plan') 'that transition must name the section whose absence waives planning'
     Assert-True ($body -match 'reject') 'the protocol must say how a human rejects a plan'
@@ -1067,8 +1193,7 @@ Test-Case 'a plan waits for a human at plan_review' {
 Test-Case 'the agent never sets planned' {
     # The whole point of the new status: planned is a human clearance, so no
     # AI-set status is also a clearance to implement.
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
-    $step = [regex]::Match($body, '(?s)\n\*\*\x60planned.{0,30}in_progress(.*?)(?=\n\*\*\x60)').Value
+    $step = Get-Transition 'planned' 'in_progress'
     Assert-True ($step.Length -gt 0) 'the planned to in_progress transition was not found'
     Assert-True ($step -match 'only\s+ever\s+set\s+by\s+a\s+human') 'planned -> in_progress must say planned is human-set'
 }

@@ -46,7 +46,7 @@ file: [reduce-skill-files.md](reduce-skill-files.md)
 
 - should there be a config value that states whether agents should be used or not?
 
-### feature: take the review outcome from the host [planning, medium]
+### feature: take the review outcome from the host [plan_review, medium]
 
 file: [take-the-review-outcome-from-the-host.md](take-the-review-outcome-from-the-host.md)
 
@@ -72,7 +72,7 @@ file: [take-the-review-outcome-from-the-host.md](take-the-review-outcome-from-th
 - Say it transition by transition in **Where the state lives** or beside each transition: `planned` → `in_progress` and `in_review` → `approved` are status-only; `planning` → `planned`, `in_progress` → `in_review` and `approved` → `done` always carry content, so the flip rides that commit even with the key on.
 - A test should assert the protocol names them, since the cost of getting it wrong is silent commit noise rather than a failure.
 
-### task: split the transitions into reference files [planned, medium]
+### task: split the transitions into reference files [done, medium]
 
 file: [split-the-transitions-into-reference-files.md](split-the-transitions-into-reference-files.md)
 

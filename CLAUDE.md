@@ -26,7 +26,8 @@ change. Nothing in `.idea/` is worth exploring.
 
 | File | What it holds |
 | :- | :- |
-| `skills/task/SKILL.md` | the rules |
+| `skills/task/SKILL.md` | the rules, with the transitions as an index |
+| `skills/task/references/` | one file per group of transitions, read on demand |
 | `skills/next-task`, `clean-tasks`, `init` | the skills that load them |
 | `skills/init/templates/` | what a new project gets; must stand alone |
 | `docs/tasks/README.md` | the human's view of the same pipeline |

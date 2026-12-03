@@ -32,8 +32,9 @@ only decides **which** task is next.
 2. Whether that task gets a branch, and whether reaching `in_review` opens a
    request, is the protocol's **Configuration**, not this skill's business. So is
    whether a plan is required: that is the entry's status, not its kind.
-3. Run the transition the entry's status calls for, and stop at the first step that
-   is a human's — `draft` stays `draft` until a human asks for planning or sets
-   `planned` to waive it, and a plan you wrote waits at `plan_review` for a human
-   to accept it.
+3. Run the transition the entry's status calls for, reading the `references/` file
+   its line in the protocol's **Transitions** index names, and stop at the first
+   step that is a human's — `draft` stays `draft` until a human asks for planning
+   or sets `planned` to waive it, and a plan you wrote waits at `plan_review` for
+   a human to accept it.
 4. Report what you created, what you did, and what the human has to do next.

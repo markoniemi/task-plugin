@@ -2,7 +2,12 @@
 
 Read this when `create_pull_request` is on and a transition in
 `skills/task/SKILL.md` sends you here. With requests off, nothing in this file
-applies.
+applies and `pull_request_url` is ignored.
+
+`pull_request_url` names the host, and only `github.com` and `gitlab.com` can be
+driven: any other host — a self-hosted GitHub or GitLab, a Bitbucket repository —
+is **refused by name** rather than attempted. A value replaces the derivation
+below; it opens nothing `create_pull_request` has not permitted.
 
 ## Which host, and which tool
 

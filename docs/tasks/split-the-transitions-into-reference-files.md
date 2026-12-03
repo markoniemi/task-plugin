@@ -1,6 +1,6 @@
 ---
 id: split-the-transitions-into-reference-files
-status: planned
+status: done
 priority: medium
 kind: task
 branch: task/split-the-transitions-into-reference-files
@@ -198,3 +198,114 @@ wrong, and the index answers "what happens next" without a second read.
    though that file also holds the merge check for `approved` → `done`.
 
 Nothing is open. The plan is ready to be accepted or sent back.
+
+## Result
+
+**`skills/task/SKILL.md`: 18,456 → 15,453 chars, −16.3%.** Per section,
+**Transitions** 5,824 → 2,940 and **Configuration** 3,672 → 3,568. The whole
+protocol, `SKILL.md` plus the three reference files, is 22,596.
+
+What a run costs now, against the plan's estimates:
+
+| The run | Today | Planned | Actual |
+| :- | -: | -: | -: |
+| no transition — `clean-tasks`, `init`, `next-task`, `/task:task` bare | 18,456 | ~13,700 | **15,453** |
+| planning a task | 18,456 | ~13,700 | **15,453** |
+| implementing | 18,456 | ~16,200 | **18,450** |
+| landing | 18,456 | ~16,600 | **17,741** |
+
+**The read-only paths are 16% cheaper, not 26%, and the implementing path is a
+wash.** Both numbers come from the same miss: the index is 2,940 chars where the
+plan assumed about 1,500. Two things it did not price — the outcome clause per
+transition, which open question 3 asked for, and the
+`${CLAUDE_PLUGIN_ROOT}/skills/task/references/<file>.md` pointer, 56 chars and
+written six times. The second is worth its cost: a bare `references/x.md` is not
+resolvable from where a skill runs.
+
+So the structural change did reach what the prose cut could not — 16% against
+6.5% — and it reached it on the paths this repository actually spends its
+invocations on. It does not make implementing cheaper, and nothing in the design
+was ever going to: that path reads the transitions it executes.
+
+What moved, and what did not:
+
+* `references/pull-request.md` is `host.md` renamed, as one rename in the history
+  (git records it at 80% similarity), plus the `pull_request_url` bullet from
+  **Configuration**.
+* `references/implementing.md` holds `planned` → `in_progress`,
+  `in_progress` → `in_review` and `changes_requested` → `in_review`;
+  `references/landing.md` holds `approved` → `done` and the cleanup after a
+  cancelled task.
+* The three human-only gates and `planning` → `plan_review` stayed in the index,
+  whole. **Configuration** stayed inline, as open question 2 decided.
+* `README.md` needed an edit after all, which step 11 expected not to: it called
+  `SKILL.md` the home of "the transitions", which is now an index. `CLAUDE.md`
+  gained a row for `references/`. `docs/context-audit.md` keeps the old name, as
+  planned — it is a dated report.
+
+**The test work is the part worth reading.** Two helpers: `Get-ProtocolText`
+joins `SKILL.md` with every file in `references/` — discovered, not listed — so
+every assertion that a rule is *present* reads all of them and moving a rule
+cannot look like deleting it; `Get-Transition <from> <to>` returns one
+transition's block from whichever file holds it, taking the longest match, since
+the index line and the detail both match. Twelve cases now use them and no longer
+care where a transition lives. Three guards are new, and each was made to fail on
+purpose before being trusted — the commands and their output are in
+`## How to review`.
+
+Three things worth knowing:
+
+* **A file's size moves with its line endings.** `core.autocrlf` is on, so a file
+  I wrote with LF gained a byte per line the moment git checked it out —
+  `landing.md` went 2,243 → 2,288 while I was setting ceilings against it, and
+  `implementing.md` 2,950 → 2,997. The budget case now says what its numbers are
+  measured on. Had the headroom been tighter the ceilings would have passed here
+  and failed in CI.
+* **I broke this repository's own encoding rule while testing the guards.** To
+  prove one guard fires I edited `SKILL.md` with
+  `(Get-Content -Raw) -replace ... | Set-Content -Encoding utf8` — the exact
+  round-trip `CLAUDE.md` forbids, added by the previous task after it corrupted
+  two files the same way. The suite stayed green, because no assertion matches a
+  character that double-encodes. Restored with `git checkout --`, verified by
+  first bytes and a grep for `â`, and the probes were redone with the editor. The
+  rule was there and I still did it: a rule in `CLAUDE.md` is not a guard, and
+  only the suite is.
+* **One guard had to be weakened on purpose.** "Each transition appears in exactly
+  one file" assumed the reference file repeats the index's heading. The
+  `cancelled` entry does not work that way — the gate is whole in the index and
+  only the cleanup moved, under its own heading. The guard now asks that at most
+  one reference file carries a transition's heading, and that a file the index
+  names is at least about that status. It caught this on its first run.
+
+## How to review
+
+1. `git checkout task/split-the-transitions-into-reference-files`, then
+   `powershell -NoProfile -File tests\Test-Plugin.ps1` →
+   `passed 85, failed 0, skipped 0`. On `main` it is 82.
+2. The claim, measured on a clean tree:
+   `Get-ChildItem skills\task\SKILL.md, skills\task\references\*.md | Select-Object Name, Length`
+   → 15,453 / 2,997 / 2,288 / 1,858. On `main`, `SKILL.md` alone is 18,456.
+3. `git diff main..task/split-the-transitions-into-reference-files -- skills/task/SKILL.md`
+   — read the new **Transitions** section as a whole. The question to ask of each
+   line is whether it says enough to choose the transition without opening a file,
+   and nothing more.
+4. That nothing was lost in the move, rather than trusted: on the branch,
+   ```
+   $old = (git show main:skills/task/SKILL.md) -join "`n"
+   $oldSec = [regex]::Match($old, '(?s)\n## Transitions\n(.*?)(?=\n## Cleaning up)').Groups[1].Value
+   ```
+   then compare its words against the new index plus both new reference files. Ran
+   it; it reported `lost words:` with nothing after it.
+5. The three guards, each forced to fail and then reverted with
+   `git checkout -- <file>`:
+   * dropped `— read that file now` from the `approved` → `done` index line →
+     `FAIL every pointer in the index says to read the file now`, `passed 84, failed 1`.
+   * appended a second `**\`in_progress\` → \`in_review\`**` heading to
+     `landing.md` → `FAIL no transition is written out in two files /
+     in_progress -> in_review is written out in implementing.md and landing.md`.
+   * pointed that same index line at `references/merging.md` →
+     `FAIL the index covers every status and resolves every pointer / the index
+     points at references/merging.md, which does not exist`, and the duplication
+     guard fired too, naming the file that does hold it.
+6. `.claude-plugin/plugin.json` is `0.17.0`, so `/plugin` then `/reload-plugins`
+   before invoking the plugin's skills here again.

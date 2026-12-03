@@ -1,0 +1,47 @@
+# Implementing, and reaching review
+
+The three transitions the agent owns on the way from an accepted plan to a
+review: `planned` → `in_progress`, `in_progress` → `in_review`, and
+`changes_requested` → `in_review`. The index in `skills/task/SKILL.md` sends you
+here.
+
+**`planned` → `in_progress`** — set `in_progress`, and commit it on `main` when
+`commit_state_changes` is on; with that key off the change waits for the first
+commit that has content (see **Configuration** and **Where the state lives**).
+`planned` is only ever set by a human — from `plan_review` once they accepted the
+plan, or straight from `draft` with no `# Implementation Plan` section, which
+waives planning — so it means cleared to implement. Implement it, and never go
+back and write a plan for a task a human set to `planned` without one. A human who
+rejects a plan does it at `plan_review`, by setting `planning` again or `draft`;
+`planned` with the plan section deleted reads as a waiver instead.
+
+Write the code, the **unit tests** and the documentation the change makes wrong.
+With `create_branch` on, that work goes on the task's branch, made when there is
+something to commit (see **Lazy branches**). With `create_branch` off, leave
+`branch:` out of the task file's frontmatter and commit everything on `main`. No
+later step audits the documentation.
+
+**`in_progress` → `in_review`** — the implementation is committed and ready to be
+read. With `create_pull_request` off, nothing is pushed and nothing is opened: set
+`in_review`, and the human reads the branch, or the commits on `main` when there
+is no branch. With `create_pull_request` on, push the branch, open the request as
+`${CLAUDE_PLUGIN_ROOT}/skills/task/references/pull-request.md` describes — read
+that file now — add its URL to the task file as a `pr:` line under the
+frontmatter, and set `in_review`. That file resolves the host from
+`pull_request_url` or from `origin`, and refuses a host it cannot drive: when it
+does, the work stays committed and the task **stays at `in_progress`**, with the
+host named for the human to open the request there by hand.
+
+Either way, append a `## How to review` section to the task file first — on `main`
+with `commit_state_changes` on, so write it there and leave the branch alone (see
+**Where the state lives**). A handful of steps in whatever shape fits: the screen
+and what to look at, the command and the output to expect, or what to read and the
+command that proves it. Write steps you have run; one you have not run, a
+click-through you could not perform, says so. Do not restate the plan or the
+`## Result`.
+
+**`changes_requested` → `in_review`** — fix what the review asked for where the work
+lives, the task branch or `main`, and commit. Then set `in_review` where the state
+lives, which with `commit_state_changes` on is `main`
+(see **Where the state lives**). An open request picks the new commits up when
+the branch is pushed.

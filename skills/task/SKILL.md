@@ -23,8 +23,10 @@ and list the tasks with their statuses, and ask which one to take.
 2. No task file yet → create it as **Creating a task** below describes, then
    continue.
 3. A task file exists → read its frontmatter, reconcile it with the entry's brackets
-   (see **Backlog mirror**), and run the transition its `status` calls for in
-   **Transitions**. Stop at the first step that is a human's.
+   (see **Backlog mirror**), and find the transition its `status` calls for in the
+   **Transitions** index. When that line names a `references/` file, read it now:
+   one status is known, so one file is read. Stop at the first step that is a
+   human's.
 
 ## Task files
 
@@ -197,13 +199,12 @@ not ceilings:
   `approved` → `done` with a branch and no request. Nowhere else: with no branch
   nothing is merged, and a request is merged and squashed by the host's own
   settings.
-* `pull_request_url` names the host, and only `github.com` and `gitlab.com` can be
-  driven: any other host — a self-hosted GitHub or GitLab, a Bitbucket repository
-  — is **refused by name** rather than attempted (see
-  `skills/task/references/host.md`). Empty, which it is unless a project says
-  otherwise, derives the host from `origin` instead, as that file describes. A
-  value replaces that derivation; it opens nothing `create_pull_request` has not
-  permitted, and with requests off it is ignored.
+* `pull_request_url` names the host; empty, which it is unless a project says
+  otherwise, derives it from `origin` instead. Which hosts can be driven, which
+  are refused and what a refusal leaves behind is
+  `skills/task/references/pull-request.md`, read when a request is opened. A value
+  opens nothing `create_pull_request` has not permitted, and with requests off the
+  key is ignored.
 * `commit_state_changes` decides whether a **status-only change** — a task file's
   `status` and the brackets that mirror it, and nothing else — is a commit of its
   own:
@@ -243,56 +244,36 @@ branch and **does not assert** that it exists.
 
 ## Transitions
 
+An index: one line per transition, who owns it and what it does. Every status in
+the frontmatter enum appears below. A human's gate is whole here — the rule is
+"not yours, stop". The agent's transitions keep their detail in a `references/`
+file, and a line naming one means **read that file now**, when that transition is
+the one you are about to run.
+
 **`draft` → `planning` or `planned`** — human only, both routes, and the human
-chooses which. Do not set either yourself.
+chooses which. Do not set either yourself. `planning` asks for a plan; `planned`
+with no `# Implementation Plan` section means there is nothing worth planning:
+implement it.
 
-* `planning` asks for a plan.
-* `planned` with no `# Implementation Plan` section means there is nothing worth
-  planning: implement it.
-
-**`planning` → `plan_review`** — append a `# Implementation Plan` section to the
-task file: the steps, and any open question a human must answer. Set
-`plan_review` and stop.
+**`planning` → `plan_review`** — the agent's: append a `# Implementation Plan`
+section to the task file — the steps, and any open question a human must answer —
+set `plan_review` and stop.
 
 **`plan_review` → `planned` or `planning`** — human only: the plan is the AI's
 work, so the AI never clears it. Accepted → `planned`. Needs rewriting →
 `planning`, or `draft`. Never set any of them yourself, and never implement a task
 sitting at `plan_review`.
 
-**`planned` → `in_progress`** — set `in_progress`, and commit it on `main` when
-`commit_state_changes` is on; with that key off the change waits for the first
-commit that has content (see **Configuration** and **Where the state lives**).
-`planned` is only ever set by a human — from `plan_review` once they accepted the
-plan, or straight from `draft` with no `# Implementation Plan` section, which
-waives planning — so it means cleared to implement. Implement it, and never go
-back and write a plan for a task a human set to `planned` without one. A human who
-rejects a plan does it at `plan_review`, by setting `planning` again or `draft`;
-`planned` with the plan section deleted reads as a waiver instead.
+**`planned` → `in_progress`** — the agent's: sets `in_progress`, commits it where
+the state lives, then writes the code, the **unit tests** and the documentation
+the change makes wrong, on the task's branch when there is one; see
+`${CLAUDE_PLUGIN_ROOT}/skills/task/references/implementing.md` — read that file
+now.
 
-Write the code, the **unit tests** and the documentation the change makes wrong.
-With `create_branch` on, that work goes on the task's branch, made when there is
-something to commit (see **Lazy branches**). With `create_branch` off, leave
-`branch:` out of the task file's frontmatter and commit everything on `main`. No
-later step audits the documentation.
-
-**`in_progress` → `in_review`** — the implementation is committed and ready to be
-read. With `create_pull_request` off, nothing is pushed and nothing is opened: set
-`in_review`, and the human reads the branch, or the commits on `main` when there
-is no branch. With `create_pull_request` on, push the branch, open the request as
-`${CLAUDE_PLUGIN_ROOT}/skills/task/references/host.md` describes — read that file
-now — add its URL to the task file as a `pr:` line under the frontmatter, and set
-`in_review`. That file resolves the host from `pull_request_url` or from `origin`,
-and refuses a host it cannot drive: when it does, the work stays committed and the
-task **stays at `in_progress`**, with the host named for the human to open the
-request there by hand.
-
-Either way, append a `## How to review` section to the task file first — on `main`
-with `commit_state_changes` on, so write it there and leave the branch alone (see
-**Where the state lives**). A handful of steps in whatever shape fits: the screen
-and what to look at, the command and the output to expect, or what to read and the
-command that proves it. Write steps you have run; one you have not run, a
-click-through you could not perform, says so. Do not restate the plan or the
-`## Result`.
+**`in_progress` → `in_review`** — the agent's: appends `## How to review` to the
+task file, opens a request when requests are on, and sets `in_review`; see
+`${CLAUDE_PLUGIN_ROOT}/skills/task/references/implementing.md` — read that file
+now.
 
 **`in_review` → `approved`** — human only. A human follows `## How to review` and
 reads the branch diff, the commits on `main` when there is no branch, or the open
@@ -300,55 +281,22 @@ request on the host. Nothing tracks whether they did: the status reaching
 `approved` is the whole signal. Accepted → `approved`. Otherwise →
 `changes_requested`.
 
-**`changes_requested` → `in_review`** — fix what the review asked for where the work
-lives, the task branch or `main`, and commit. Then set `in_review` where the state
-lives, which with `commit_state_changes` on is `main`
-(see **Where the state lives**). An open request picks the new commits up when
-the branch is pushed.
+**`changes_requested` → `in_review`** — the agent's: fixes what the review asked
+for where the work lives, commits, and sets `in_review` again; see
+`${CLAUDE_PLUGIN_ROOT}/skills/task/references/implementing.md` — read that file
+now.
 
-**`approved` → `done`** — how the work lands depends on what was permitted. With
-`commit_state_changes` off, this merge is also what brings `main`'s copy of the
-task file and its brackets up to date (see **Where the state lives**):
-
-* No branch, or a branch `branch:` names that was never made: there is nothing to
-  merge, so `squash_on_merge` decides nothing. Set `done` and mirror it.
-* A branch and no request: merge it into `main`, delete the branch, set `done`.
-  How you merge is `squash_on_merge`:
-  * On — the default — squash the branch into one commit:
-
-    ```
-    git merge --squash <branch>
-    git commit -m "<message>"
-    git branch -D <branch>
-    ```
-
-    `-D` here only because git does not record a squashed branch as merged and
-    `-d` refuses it. Nothing else justifies `-D`.
-  * Off: merge it fast-forward and delete the branch with `git branch -d`.
-* A request: the host merges it, not you, and the host squashes and deletes the
-  branch by its own settings, so `squash_on_merge` decides nothing here either.
-  Check that it is merged as
-  `${CLAUDE_PLUGIN_ROOT}/skills/task/references/host.md` describes — read that
-  file now. Merged: delete the local branch and set `done`. Not merged yet: say so
-  and stop, because merging it is the human's.
+**`approved` → `done`** — the agent's: merges the branch, or checks that the host
+merged the request, deletes the branch and sets `done`; see
+`${CLAUDE_PLUGIN_ROOT}/skills/task/references/landing.md` — read that file now.
 
 **any → `cancelled`** — human only, from every status but `done`, and terminal:
 the work will not happen, or it happened and was reverted. Never set it yourself.
 A human who changes their mind sets the status back by hand; nothing transitions
-out of `cancelled`.
-
-What you do when you next pick a `cancelled` task up:
-
-* A branch the task made, never merged: delete it with `git branch -D <branch>`.
-  Its commits stay reachable through the reflog until `gc` collects them, which is
-  the only undo this needs.
-* Commits already on `main` — the task was reverted, or the project has no
-  branches: **name them and stop.** Never revert, reset or force-push to undo a
-  cancelled task. Reverting published work is the human's call, and they ask for
-  `git revert` by name.
-* Nothing committed: nothing to do.
-
-A cancelled task established nothing, so no documentation follows it.
+out of `cancelled`. The cleanup when you next pick a cancelled task up — which
+branch to delete, and what never to do to `main` — is in
+`${CLAUDE_PLUGIN_ROOT}/skills/task/references/landing.md`; read that file now when
+you meet one.
 
 ## Cleaning up
 
