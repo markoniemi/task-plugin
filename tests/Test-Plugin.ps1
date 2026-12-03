@@ -547,6 +547,26 @@ Test-Case 'the sections the other skills point at still exist' {
     }
 }
 
+Test-Case 'every skill file stays within its budget' {
+    # Every one of the four skills loads skills/task/SKILL.md in full, so its size is
+    # the floor cost of any task operation. It went from 14,031 to 19,748 chars in the
+    # three weeks after docs/context-audit.md measured it - no single change was
+    # unreasonable, and nothing noticed the sum. These ceilings are a prompt to think,
+    # not a wall: a rule worth its tokens is worth raising a number here deliberately,
+    # in the same commit that adds it.
+    $budget = @{
+        'skills/task/SKILL.md'           = 19000
+        'skills/next-task/SKILL.md'      =  2600
+        'skills/clean-tasks/SKILL.md'    =  2600
+        'skills/init/SKILL.md'           =  2300
+        'skills/task/references/host.md' =  1800
+    }
+    foreach ($path in $budget.Keys) {
+        $size = (Get-Item (Join-Path $root $path)).Length
+        Assert-True ($size -le $budget[$path]) "$path is $size chars, over its $($budget[$path]) budget"
+    }
+}
+
 Write-Section 'where the state lives'
 
 function Get-ProtocolSection {

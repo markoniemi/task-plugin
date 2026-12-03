@@ -30,18 +30,25 @@ Priorities are `high` | `medium` | `low`.
 
 ### powerpoint presentation [draft, low]
 
+file: [powerpoint-presentation.md](powerpoint-presentation.md)
+
 - when tasks workflow and plugin/skill implementation, a powerpoint presentation would be nice
 
-### reduce skill files [planning, low]
+### reduce skill files [done, low]
+
+file: [reduce-skill-files.md](reduce-skill-files.md)
 
 - skill files are long, is there something that can be removed?
 - use ponytail to reduce?
+- use caveman rules to simplify language
 
 ### use agents [planning, low]
 
 - should there be a config value that states whether agents should be used or not?
 
-### feature: take the review outcome from the host [draft, medium]
+### feature: take the review outcome from the host [planning, medium]
+
+file: [take-the-review-outcome-from-the-host.md](take-the-review-outcome-from-the-host.md)
 
 - Use case C in `docs/UseCases.md`, point 4: with `create_pull_request: true` the human approves the request on GitHub and then has to write `approved` into the task file on `main` by hand as well. Their decision ends up in two places and only the second one moves the pipeline, because the factory never merges a request.
 - `in_review` → `approved` is a human's gate because the **decision** is theirs, not because a human has to type it. So let the agent transcribe what the host already recorded against a named reviewer with a timestamp — it copies a fact and judges nothing. Deciding stays out of reach: nothing here lets the agent approve, and the AI review still never sets `approved`.
@@ -64,3 +71,12 @@ Priorities are `high` | `medium` | `low`.
 - Evidence it is too implicit: implementing `where task state lives` I committed `planning` → `planned` and `approved` → `done` as status-only when both carry content (the plan section, and the merge), which made that task nine commits on `main` where five would have done.
 - Say it transition by transition in **Where the state lives** or beside each transition: `planned` → `in_progress` and `in_review` → `approved` are status-only; `planning` → `planned`, `in_progress` → `in_review` and `approved` → `done` always carry content, so the flip rides that commit even with the key on.
 - A test should assert the protocol names them, since the cost of getting it wrong is silent commit noise rather than a failure.
+
+### task: split the transitions into reference files [planned, medium]
+
+file: [split-the-transitions-into-reference-files.md](split-the-transitions-into-reference-files.md)
+
+- `skills/task/SKILL.md` is loaded in full by all four skills, and **Transitions** is the largest section in it. A run executes one transition and pays for nine.
+- Split the transitions into `references/` files, read at the moment the transition is chosen, the way `host.md` is read at the moment a request is opened. Move the conditional parts of **Configuration** out with them.
+- Rename `references/host.md` to `references/pull-request.md`.
+- `reduce skill files` cut 6.5% from prose and recorded that the rest of the weight is rule, not explanation, so only a structural change reaches it.
