@@ -71,6 +71,8 @@ file: [put-how-to-review-in-the-request-body.md](put-how-to-review-in-the-reques
 
 ### name which transitions are status-only [draft, low]
 
+file: [name-which-transitions-are-status-only.md](name-which-transitions-are-status-only.md)
+
 - `commit_state_changes` on means a **status-only** change — the task file's `status` and the brackets that mirror it, and nothing else — is a commit of its own. The protocol says that, but never says which transitions are status-only, so the reader has to work it out per transition.
 - Evidence it is too implicit: implementing `where task state lives` I committed `planning` → `planned` and `approved` → `done` as status-only when both carry content (the plan section, and the merge), which made that task nine commits on `main` where five would have done.
 - Say it transition by transition in **Where the state lives** or beside each transition: `planned` → `in_progress` and `in_review` → `approved` are status-only; `planning` → `planned`, `in_progress` → `in_review` and `approved` → `done` always carry content, so the flip rides that commit even with the key on.
