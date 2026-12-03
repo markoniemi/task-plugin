@@ -42,7 +42,9 @@ file: [reduce-skill-files.md](reduce-skill-files.md)
 - use ponytail to reduce?
 - use caveman rules to simplify language
 
-### use agents [planning, low]
+### use agents [plan_review, low]
+
+file: [use-agents.md](use-agents.md)
 
 - should there be a config value that states whether agents should be used or not?
 
