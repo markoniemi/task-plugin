@@ -86,3 +86,11 @@ file: [split-the-transitions-into-reference-files.md](split-the-transitions-into
 - Split the transitions into `references/` files, read at the moment the transition is chosen, the way `host.md` is read at the moment a request is opened. Move the conditional parts of **Configuration** out with them.
 - Rename `references/host.md` to `references/pull-request.md`.
 - `reduce skill files` cut 6.5% from prose and recorded that the rest of the weight is rule, not explanation, so only a structural change reaches it.
+
+### link to pr [draft, medium]
+
+- is it possible to add a link to pr in task file when pr is done?
+
+### respond to comments in pr [draft, medium]
+
+- what if there are comments in pr, how to feed them back to ai? Should ai read comments from pr and act on them?
