@@ -32,6 +32,14 @@ frontmatter, and set `in_review`. That file resolves the host from
 does, the work stays committed and the task **stays at `in_progress`**, with the
 host named for the human to open the request there by hand.
 
+With a branch, first bring it up to date with `main`. If `main` has moved since
+the branch was cut — `git merge-base --is-ancestor main <branch>` fails — run
+`git merge main` on the branch: a merge, never a rebase, since history is not
+rewritten. Its first line in `## How to review` records the outcome,
+`base: main moved, merged <sha>` or `base: up to date`. With no branch there is
+nothing to merge. A conflict stops the step: `git merge --abort`, leave the task at
+`in_progress`, and name the conflicting files.
+
 Either way, append a `## How to review` section to the task file first — on `main`
 with `commit_state_changes` on, so write it there and leave the branch alone (see
 **Where the state lives**). A handful of steps in whatever shape fits: the screen

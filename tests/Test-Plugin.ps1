@@ -435,6 +435,17 @@ Test-Case 'the protocol states both sides of commit_state_changes' {
     Assert-True ($body -match '(?s)in_progress.{0,200}commit_state_changes') 'planned -> in_progress must make the commit on main conditional'
 }
 
+Test-Case 'the route into in_review brings the branch up to date with main' {
+    # A branch cut earlier is behind main once main has moved, and the review reads
+    # the branch alone. The step must test for it, merge rather than rebase, and
+    # record the outcome where the reviewer reads.
+    $text = Get-Content -Raw -Path (Join-Path $root 'skills/task/references/implementing.md')
+    Assert-True ($text -match [regex]::Escape('merge-base --is-ancestor main <branch>')) 'implementing.md must test whether main moved with merge-base --is-ancestor'
+    Assert-True ($text -match 'never a rebase') 'implementing.md must say the base is merged, never rebased'
+    Assert-True ($text -match 'base: main moved, merged <sha>') 'implementing.md must name the recorded base line when main moved'
+    Assert-True ($text -match 'base: up to date') 'implementing.md must name the recorded base line when main did not move'
+}
+
 Test-Case 'commit_state_changes off never rewrites what is already committed' {
     $body = Get-ProtocolText
     Assert-True ($body -match 'reset,\s+amended\s+or\s+force-pushed') 'the protocol must forbid collapsing a commit that is already made'
@@ -627,7 +638,7 @@ Test-Case 'every skill file stays within its budget' {
         'skills/next-task/SKILL.md'                   =  2600
         'skills/clean-tasks/SKILL.md'                 =  2600
         'skills/init/SKILL.md'                        =  2300
-        'skills/task/references/implementing.md'      =  3100
+        'skills/task/references/implementing.md'      =  3700
         'skills/task/references/landing.md'           =  2400
         'skills/task/references/pull-request.md'      =  3700
     }
@@ -640,7 +651,7 @@ Test-Case 'every skill file stays within its budget' {
     # pull-request.md doubled when the host's review outcome moved into it, and the
     # whole budget moved with it. That weight is paid only by a run that opens or
     # reads a request, which is what a reference file is for.
-    Assert-True ($whole -le 25000) "the protocol and its reference files are $whole chars, over the 25000 budget"
+    Assert-True ($whole -le 25500) "the protocol and its reference files are $whole chars, over the 25500 budget"
 }
 
 Write-Section 'where the state lives'
