@@ -66,3 +66,23 @@ file: [name-which-transitions-are-status-only.md](name-which-transitions-are-sta
 ### respond to comments in pr [draft, medium]
 
 - what if there are comments in pr, how to feed them back to ai? Should ai read comments from pr and act on them?
+
+### task: the task file is the only status, brackets mirror it [cancelled, medium]
+
+file: [the-task-file-is-the-only-status-brackets-mirror-it.md](the-task-file-is-the-only-status-brackets-mirror-it.md)
+
+The Backlog mirror rule says a human's bracket change is copied into the task file.
+That makes the brackets a second source of truth, and it is not how humans work: the
+human always sets the task file, and the brackets drift when nobody picks the task up.
+
+- The task file is the only place a human sets `status` or `priority`.
+- The brackets are a mirror. Whenever the agent touches the backlog, it rewrites the
+  brackets from the file. A bracket edit is overwritten, not copied.
+- Creating a task still takes `status` and `priority` from the entry's brackets, since
+  the entry is the only source before a file exists. After that the file wins.
+- Keep the kind rule: a changed heading prefix is still reported as a mismatch and
+  stopped on, because a branch name is fixed once it exists.
+- Depends on nothing here. The factory side is `bracket mirror follows the task file`
+  in `dark-factory-plugin`, which implements the rewrite.
+- Verification: a test that edits a bracket by hand and asserts the mirror step
+  rewrites it from the file.
