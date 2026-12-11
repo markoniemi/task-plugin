@@ -40,6 +40,12 @@ rewritten. Its first line in `## How to review` records the outcome,
 nothing to merge. A conflict stops the step: `git merge --abort`, leave the task at
 `in_progress`, and name the conflicting files.
 
+With `create_pull_request` on, `in_review` is set only when every check is green.
+A check still red when the driver stops leaves the task at `in_progress`, and the
+task file records `checks failing: <names>`. A driver that gives up for good may
+set `in_review` with checks red, but only with that record, so the human sees it
+at the gate. How many fix rounds a driver tries is not this protocol's to count.
+
 Either way, append a `## How to review` section to the task file first — on `main`
 with `commit_state_changes` on, so write it there and leave the branch alone (see
 **Where the state lives**). A handful of steps in whatever shape fits: the screen

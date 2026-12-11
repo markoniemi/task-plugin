@@ -111,3 +111,14 @@ Moved here from the dark-factory project's `merge master` entry.
 - Answered in the dark-factory plan — merge only when `main` moved, not always (an always-merge adds an empty merge commit to every task); a conflict stops the pass, not just the task.
 - Open: the protocol's **Lazy branches** section says nothing about a branch's base. This entry adds that rule, in the `in_progress` → `in_review` transition. Check `skills/task/references/implementing.md` first so the rule is not written twice.
 - Verification: `git merge-base --is-ancestor main <branch>` already reports stale bases in the wild. A throwaway branch proves the merge path: cut it, add a commit on `main`, run the step, and confirm both a clean merge and an abort on a conflicting pair.
+
+### task: only green checks reach in_review [done, medium]
+
+file: [only-green-checks-reach-in-review.md](only-green-checks-reach-in-review.md)
+
+- The problem: a driver can set `in_review` while the request's checks are still red. A reviewer then gets a branch that does not build.
+- The rule, for a project with `create_pull_request` on: `in_progress` → `in_review` requires every check green. A driver that stops with checks red leaves the task at `in_progress` and records `checks failing: <names>` in the task file. A driver that gives up for good may set `in_review` red, but only with that record, so the human sees it at the gate.
+- The protocol says nothing about how many fix rounds a driver tries or where it counts them. That is the driver's business: the factory's budget and counter live in the factory, and the protocol never reads them.
+- Result: a branch reaches `in_review` green, or red with the failure recorded.
+- Depends on nothing here. The factory's fix loop is a separate entry in `dark-factory-plugin`, which depends on this gate.
+- Verification: one test asserting the gate text. A full two-pass check needs a request-enabled project, which this repo is not.

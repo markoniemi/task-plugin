@@ -271,7 +271,8 @@ the change makes wrong, on the task's branch when there is one; see
 now.
 
 **`in_progress` → `in_review`** — the agent's: appends `## How to review` to the
-task file, opens a request when requests are on, and sets `in_review`; see
+task file, opens a request when requests are on, and sets `in_review` — only with every check
+green, or with the failure recorded; see
 `${CLAUDE_PLUGIN_ROOT}/skills/task/references/implementing.md` — read that file
 now.
 
