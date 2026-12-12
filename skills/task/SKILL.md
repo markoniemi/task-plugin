@@ -154,8 +154,8 @@ the more recently written of two copies as the true one.
 
 ## Configuration
 
-Five keys decide what the transitions may do. Four are booleans;
-`pull_request_url` is a string.
+Six keys decide what the transitions may do. Four are booleans;
+`pull_request_url` and `main_branch` are strings.
 
 | Key | Default | What it decides |
 | :- | :- | :- |
@@ -164,6 +164,7 @@ Five keys decide what the transitions may do. Four are booleans;
 | `squash_on_merge` | `true` | Merging a task branch squashes it into one commit. |
 | `commit_state_changes` | `true` | A status change is a commit of its own. |
 | `pull_request_url` | `""` | Where requests are created and tracked, when `origin` does not say. |
+| `main_branch` | `main` | The branch that holds the state and receives every merge. Wherever this protocol says `main`, it means this branch. |
 
 Precedence for each key, highest first:
 
@@ -175,6 +176,7 @@ Precedence for each key, highest first:
    create_pull_request: false
    squash_on_merge: true
    commit_state_changes: true
+   main_branch: main
    ---
    ```
 
@@ -186,8 +188,10 @@ left at its default — never answered per machine, where a second agent or a fr
 clone could not read it.
 
 An unknown key there is ignored, and a bad value is never guessed at: stop and ask
-the human to fix it. Bad means anything but `true` or `false` for a boolean, and
-anything that is not a URL with a scheme and a host for `pull_request_url`. A
+the human to fix it. Bad means anything but `true` or `false` for a boolean, anything
+that is not a URL with a scheme and a host for `pull_request_url`, and for
+`main_branch` a name that `git check-ref-format --branch` rejects or that names no
+local branch. A
 frontmatter block that is not at the very top of `Tasks.md` is not configuration.
 
 `create_branch` and `create_pull_request` are a **ceiling, not a default**: `false`
@@ -199,6 +203,8 @@ not ceilings:
   `approved` → `done` with a branch and no request. Nowhere else: with no branch
   nothing is merged, and a request is merged and squashed by the host's own
   settings.
+* `main_branch` is not a permission. It only names the branch the bookkeeping and the
+  merges go to, so the commands in the references use it where they say `main`.
 * `pull_request_url` names the host; empty, which it is unless a project says
   otherwise, derives it from `origin` instead. Which hosts can be driven, which
   are refused and what a refusal leaves behind is

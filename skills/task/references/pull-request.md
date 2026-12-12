@@ -24,8 +24,8 @@ request.
 
 | Host | Open the request | Read the outcome |
 | :- | :- | :- |
-| GitHub | `gh pr create --fill --base main --head <branch>` | `gh pr view <branch> --json state,mergedAt,reviewDecision` |
-| GitLab | `glab mr create --fill --target-branch main --source-branch <branch>` | `glab mr view <branch> --output json`, which returns the whole object |
+| GitHub | `gh pr create --fill --base <main_branch> --head <branch>` | `gh pr view <branch> --json state,mergedAt,reviewDecision` |
+| GitLab | `glab mr create --fill --target-branch <main_branch> --source-branch <branch>` | `glab mr view <branch> --output json`, which returns the whole object |
 
 One call answers both questions the host is ever asked: whether the request is
 merged, and what the review decided. So make one. `reviewDecision` is GitHub's

@@ -88,3 +88,12 @@ human always sets the task file, and the brackets drift when nobody picks the ta
   in `dark-factory-plugin`, which implements the rewrite.
 - Verification: a test that edits a bracket by hand and asserts the mirror step
   rewrites it from the file.
+
+### config for branch [done, high]
+
+file: [config-for-branch.md](config-for-branch.md)
+
+- older repos may use master, not main
+- some workflows use 'develop' branch to keep main clean
+- some project may use epic branch where feature are merged, and epics are merged into main only by human
+- how to overcome this? have a config for main branch name? 'main_branch'? would this also change factory plugin?
