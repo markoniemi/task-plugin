@@ -1,5 +1,5 @@
 ---
-create_branch: true
+create_branch: false
 create_pull_request: false
 squash_on_merge: true
 commit_state_changes: true
@@ -97,3 +97,12 @@ file: [config-for-branch.md](config-for-branch.md)
 - some workflows use 'develop' branch to keep main clean
 - some project may use epic branch where feature are merged, and epics are merged into main only by human
 - how to overcome this? have a config for main branch name? 'main_branch'? would this also change factory plugin?
+
+### push main branch [done, high]
+
+file: [push-main-branch.md](push-main-branch.md)
+
+- Evidence: in interface-log the factory stopped at every request. Opening one pushes the task branch, and that branch carries every unpushed `main` commit under it, so the request diff is polluted. The factory rules say a pass never pushes `main`, so it cannot reach `in_review` unattended while `main` has state commits. A human had to push `main` by hand each time.
+- Options: (1) when a request is opened, the factory pushes `main` first, fast-forward only, then the branch; (2) cut task branches from `origin/<main_branch>` and cherry-pick only the code commits, so `main` never needs a push. Option 1 is simpler; option 2 keeps the human gate on `main`.
+- Decide whether "pushing `main` is the human's" is a deliberate review gate. If it is, option 2. If not, option 1.
+- Verification: a pass with unpushed state commits on `main` reaches `in_review` with a request whose diff contains only the task's code.

@@ -440,7 +440,7 @@ Test-Case 'the route into in_review brings the branch up to date with main' {
     # the branch alone. The step must test for it, merge rather than rebase, and
     # record the outcome where the reviewer reads.
     $text = Get-Content -Raw -Path (Join-Path $root 'skills/task/references/implementing.md')
-    Assert-True ($text -match [regex]::Escape('merge-base --is-ancestor <main_branch> <branch>')) 'implementing.md must test whether main moved with merge-base --is-ancestor'
+    Assert-True ($text -match [regex]::Escape('merge-base --is-ancestor origin/<main_branch> <branch>')) 'implementing.md must test whether the remote main moved with merge-base --is-ancestor'
     Assert-True ($text -match 'never a rebase') 'implementing.md must say the base is merged, never rebased'
     Assert-True ($text -match 'base: main moved, merged <sha>') 'implementing.md must name the recorded base line when main moved'
     Assert-True ($text -match 'base: up to date') 'implementing.md must name the recorded base line when main did not move'
@@ -468,7 +468,9 @@ Test-Case 'main_branch names the state branch, defaults to main, and is validate
     Assert-True ($body -match [regex]::Escape('git check-ref-format --branch')) 'SKILL.md must validate main_branch with git check-ref-format --branch'
     $impl = Get-Content -Raw -Path (Join-Path $root 'skills/task/references/implementing.md')
     $prs = Get-Content -Raw -Path (Join-Path $root 'skills/task/references/pull-request.md')
-    Assert-True ($impl -match [regex]::Escape('git merge <main_branch>')) 'implementing.md must merge <main_branch>, not a literal main'
+    Assert-True ($impl -match [regex]::Escape('git merge origin/<main_branch>')) 'implementing.md must merge origin/<main_branch>, not local main'
+    $protocol = Get-Content -Raw -Path (Join-Path $root 'skills/task/SKILL.md')
+    Assert-True ($protocol -match [regex]::Escape('`origin/<main_branch>` when the remote has that branch')) 'Lazy branches must cut the branch from origin/<main_branch>'
     Assert-True ($prs -match [regex]::Escape('--base <main_branch>')) 'pull-request.md must open the request against <main_branch>'
 }
 
@@ -668,7 +670,7 @@ Test-Case 'every skill file stays within its budget' {
     # a working copy whose line endings you have changed, or the number moves under
     # you by the file's line count.
     $budget = @{
-        'skills/task/SKILL.md'                        = 16600
+        'skills/task/SKILL.md'                        = 17000
         'skills/next-task/SKILL.md'                   =  2600
         'skills/clean-tasks/SKILL.md'                 =  2600
         'skills/init/SKILL.md'                        =  2300
@@ -685,7 +687,7 @@ Test-Case 'every skill file stays within its budget' {
     # pull-request.md doubled when the host's review outcome moved into it, and the
     # whole budget moved with it. That weight is paid only by a run that opens or
     # reads a request, which is what a reference file is for.
-    Assert-True ($whole -le 28200) "the protocol and its reference files are $whole chars, over the 28200 budget"
+    Assert-True ($whole -le 28500) "the protocol and its reference files are $whole chars, over the 28500 budget"
 }
 
 Write-Section 'where the state lives'

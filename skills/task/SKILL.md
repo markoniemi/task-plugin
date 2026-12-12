@@ -236,7 +236,11 @@ either way.
 
 With `create_branch` on, the branch is not made when a task reaches
 `in_progress`, but at the first moment there is **something to commit**: create
-the branch named in `branch:`, switch to it, commit there.
+the branch named in `branch:`, switch to it, commit there. The branch starts at
+`origin/<main_branch>` when the remote has that branch, and at local `<main_branch>`
+only when it does not. Local `main` can hold status commits nothing has pushed, and a
+branch cut from it would carry them into the request. Fetch before cutting, so
+`origin/<main_branch>` is current.
 
 What that first commit holds depends on `commit_state_changes`. With the key on
 the status change is already committed on `main`, so the first commit is work and
