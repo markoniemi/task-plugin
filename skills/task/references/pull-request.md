@@ -57,6 +57,26 @@ takes.
 A human who writes `approved` into the task file by hand is not stranded either:
 `approved` → `done` keeps working exactly as it does with no request.
 
+## Comments on an open request
+
+While the request is open the task is `in_review`, and its comments are read there
+and again at `changes_requested`. Read every comment on the request, not only the
+review decision:
+
+* GitHub, review and general comments: `gh pr view <branch> --json comments,reviews`.
+* GitHub, inline comments: `gh api repos/{owner}/{repo}/pulls/<number>/comments`, where
+  `<number>` is `gh pr view <branch> --json number`.
+* GitHub, reply to an inline comment: `gh api -X POST repos/{owner}/{repo}/pulls/<number>/comments/<id>/replies -f body=<text>`.
+* GitHub, reply to a general comment: `gh pr comment <number> --body <text>`.
+
+GitLab: this protocol does not read or answer merge request comments yet. Say so in
+the task file and leave them unread.
+
+Act on every comment, and decline one only with a reason. Record each under
+`## Comments` in the task file, on `main`, as `acted` or `declined: <reason>`. Reply on
+the host to every comment, so the reviewer sees what happened to it. Change the branch
+only: never resolve a thread or approve a request.
+
 ## Any other host is refused by name
 
 Those two are the only hosts this protocol drives. A self-hosted GitHub or GitLab,

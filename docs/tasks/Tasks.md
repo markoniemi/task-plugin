@@ -63,7 +63,9 @@ file: [name-which-transitions-are-status-only.md](name-which-transitions-are-sta
 
 - is it possible to add a link to pr in task file when pr is done?
 
-### respond to comments in pr [draft, medium]
+### respond to comments in pr [done, medium]
+
+file: [respond-to-comments-in-pr.md](respond-to-comments-in-pr.md)
 
 - what if there are comments in pr, how to feed them back to ai? Should ai read comments from pr and act on them?
 

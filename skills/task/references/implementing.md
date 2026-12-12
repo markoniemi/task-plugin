@@ -59,3 +59,10 @@ lives, the task branch or `main`, and commit. Then set `in_review` where the sta
 lives, which with `commit_state_changes` on is `main`
 (see **Where the state lives**). An open request picks the new commits up when
 the branch is pushed.
+
+With requests on, a task whose request is open reads that request's comments before
+it fixes anything, both at `in_review` and at `changes_requested` — the list and the
+replies are in `skills/task/references/pull-request.md`, **Comments on an open
+request**. Act on each comment or decline it with a reason, commit the changes to the
+branch, reply on the host to every comment, and record each one under `## Comments` on
+`main`. A pass that finds no new comments changes nothing.

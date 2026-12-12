@@ -446,6 +446,18 @@ Test-Case 'the route into in_review brings the branch up to date with main' {
     Assert-True ($text -match 'base: up to date') 'implementing.md must name the recorded base line when main did not move'
 }
 
+Test-Case 'an open request is read for comments, and every comment is answered' {
+    # Comments are the reviewer's words; a silent pass would leave them unanswered.
+    # The host reference must name the GitHub read and reply commands, and the
+    # implementing rule must say every comment is acted on or declined, and answered.
+    $hostDoc = Get-Content -Raw -Path (Join-Path $root 'skills/task/references/pull-request.md')
+    $impl = Get-Content -Raw -Path (Join-Path $root 'skills/task/references/implementing.md')
+    Assert-True ($hostDoc -match [regex]::Escape('pulls/<number>/comments')) 'pull-request.md must name the GitHub inline comment list'
+    Assert-True ($hostDoc -match [regex]::Escape('/replies')) 'pull-request.md must name the GitHub reply to an inline comment'
+    Assert-True ($impl -match 'acts?' -and $impl -match 'declin') 'implementing.md must say each comment is acted on or declined'
+    Assert-True ($impl -match 'reply on the host') 'implementing.md must say every comment is answered on the host'
+}
+
 Test-Case 'in_review is set only with every check green, or the failure recorded' {
     # A red check must not reach a reviewer silently: the task stays in_progress,
     # or it goes to in_review with the failing checks named in the task file.
@@ -642,13 +654,13 @@ Test-Case 'every skill file stays within its budget' {
     # a working copy whose line endings you have changed, or the number moves under
     # you by the file's line count.
     $budget = @{
-        'skills/task/SKILL.md'                        = 15900
+        'skills/task/SKILL.md'                        = 16200
         'skills/next-task/SKILL.md'                   =  2600
         'skills/clean-tasks/SKILL.md'                 =  2600
         'skills/init/SKILL.md'                        =  2300
-        'skills/task/references/implementing.md'      =  4000
+        'skills/task/references/implementing.md'      =  4500
         'skills/task/references/landing.md'           =  2400
-        'skills/task/references/pull-request.md'      =  3700
+        'skills/task/references/pull-request.md'      =  4800
     }
     foreach ($path in $budget.Keys) {
         $size = (Get-Item (Join-Path $root $path)).Length
@@ -659,7 +671,7 @@ Test-Case 'every skill file stays within its budget' {
     # pull-request.md doubled when the host's review outcome moved into it, and the
     # whole budget moved with it. That weight is paid only by a run that opens or
     # reads a request, which is what a reference file is for.
-    Assert-True ($whole -le 25800) "the protocol and its reference files are $whole chars, over the 25800 budget"
+    Assert-True ($whole -le 27600) "the protocol and its reference files are $whole chars, over the 27600 budget"
 }
 
 Write-Section 'where the state lives'
