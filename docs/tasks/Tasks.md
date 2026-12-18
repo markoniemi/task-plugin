@@ -106,3 +106,9 @@ file: [push-main-branch.md](push-main-branch.md)
 - Options: (1) when a request is opened, the factory pushes `main` first, fast-forward only, then the branch; (2) cut task branches from `origin/<main_branch>` and cherry-pick only the code commits, so `main` never needs a push. Option 1 is simpler; option 2 keeps the human gate on `main`.
 - Decide whether "pushing `main` is the human's" is a deliberate review gate. If it is, option 2. If not, option 1.
 - Verification: a pass with unpushed state commits on `main` reaches `in_review` with a request whose diff contains only the task's code.
+
+### workflow skills [plan_review, high]
+
+file: [workflow-skills.md](workflow-skills.md)
+
+- is there any benefit of explicitly calling documentation, implementation and review skills during workflow? Or if those skills exist, they will be called anyway? Does task plugin do any review phase?
