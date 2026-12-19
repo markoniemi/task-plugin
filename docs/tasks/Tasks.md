@@ -28,6 +28,40 @@ Priorities are `high` | `medium` | `low`.
 ## Backlog
 
 
+### bug: hard-coded path to pull-request.md [draft, high]
+
+- `skills/task/SKILL.md`, the **`in_review`, with a request open** transition (about line 301), names `C:/Users/marko/Documents/Git/task-plugin/skills/task/references/pull-request.md`. Every other transition uses `${CLAUDE_PLUGIN_ROOT}`. On any other machine the agent is told to read a file that does not exist when it handles comments on a request.
+- Fix: `${CLAUDE_PLUGIN_ROOT}/skills/task/references/pull-request.md`.
+- A test in `tests/Test-Plugin.ps1` should assert that no skill file names an absolute path, so the next one fails the suite.
+
+### move the branch rules into a reference [draft, high]
+
+- `skills/task/SKILL.md` is 16870 bytes against the 17000-byte budget, and loads whole on every `/task:task`. About 130 lines of it matter only with `create_branch` on: **Where the state lives**, most of **Configuration**, **Lazy branches**, and the branch half of **Kinds**.
+- A project with `create_branch: false` (ewsslib, dark-factory-plugin) pays for all of it on every call and uses none of it.
+- Move them to `skills/task/references/branches.md`, read only when `create_branch` is on, the way the transitions already name their reference files. Keep in `SKILL.md` the key table with defaults and one line per key, so a project without branches still knows what the keys are.
+- Check that `next-task`, `clean-tasks` and dark-factory's `run-factory` and `factory-status`, which cite **Where the state lives** by name, still point at the right file.
+
+### feature: acceptance checks in the plan [draft, medium]
+
+- Related to `workflow skills` (its option 2, a self-check before `in_review`); may be folded into it.
+- The plan gains an `## Acceptance checks` list: each check a command, a test name or a use-case line, and the result that passes. Seen in other workflow plugins as "evals", an acceptance-criteria evaluator or a `verify` step.
+- `in_progress` → `in_review` runs them and records each result in `## How to review`, which then holds proof instead of instructions. A failing check is recorded, not hidden, like a red request check.
+- A project can point at its own register: ewsslib's `docs/usecases/UseCaseChecks.md` has one e2e test per line, so a plan names the lines it touches.
+- The human gate is unchanged: passing checks never set `approved`.
+
+### feature: a hook that keeps the human gates [draft, medium]
+
+- The agent never writes `planned`, `approved` or `cancelled`, and never leaves `draft` or `plan_review`. Today only the prompt says so.
+- A `PreToolUse` hook on Edit and Write in `docs/tasks/` that refuses a change setting one of those statuses makes it mechanical. A human editing the file outside Claude is not affected.
+- Cost: a human can no longer ask Claude to set `approved` for them. Decide whether that is wanted, or whether the hook should only warn.
+- The hook must read the old and new `status:`, and the brackets in `Tasks.md`, not just look for the word.
+
+### feature: lessons from changes_requested [draft, low]
+
+- A review that sends a task back says what the agent got wrong. Today that is fixed for the task and lost.
+- On `changes_requested` → `in_review`, when the reason is a rule rather than a one-off, propose it as a line in the project's instructions file (`AGENTS.md`, `CLAUDE.md`) in the same task, so the human sees it at the gate.
+- `clean-tasks` already checks that rules survive a deletion; this catches them earlier.
+
 ### powerpoint presentation [draft, low]
 
 file: [powerpoint-presentation.md](powerpoint-presentation.md)
