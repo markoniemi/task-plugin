@@ -28,7 +28,9 @@ Priorities are `high` | `medium` | `low`.
 ## Backlog
 
 
-### bug: hard-coded path to pull-request.md [draft, high]
+### bug: hard-coded path to pull-request.md [done, high]
+
+file: [hard-coded-path-to-pull-request-md.md](hard-coded-path-to-pull-request-md.md)
 
 - `skills/task/SKILL.md`, the **`in_review`, with a request open** transition (about line 301), names `C:/Users/marko/Documents/Git/task-plugin/skills/task/references/pull-request.md`. Every other transition uses `${CLAUDE_PLUGIN_ROOT}`. On any other machine the agent is told to read a file that does not exist when it handles comments on a request.
 - Fix: `${CLAUDE_PLUGIN_ROOT}/skills/task/references/pull-request.md`.

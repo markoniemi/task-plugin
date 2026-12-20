@@ -775,6 +775,17 @@ Test-Case 'every pointer in the index says to read the file now' {
     }
 }
 
+Test-Case 'no skill file names an absolute path' {
+    # A path from the author's machine resolves nowhere else, and the pointer test
+    # above still passes because it reads only the references/ tail. Every pointer
+    # goes through ${CLAUDE_PLUGIN_ROOT}.
+    foreach ($file in Get-ChildItem (Join-Path $root 'skills') -Recurse -Filter '*.md') {
+        $body = Get-Content $file.FullName -Raw
+        $hit = [regex]::Match($body, '(?<![A-Za-z])[A-Za-z]:[\\/]|(?<![\w}])/(Users|home)/')
+        Assert-True (-not $hit.Success) "$($file.Name) names an absolute path at '$($body.Substring($hit.Index, [Math]::Min(40, $body.Length - $hit.Index)))'"
+    }
+}
+
 Test-Case 'no transition is written out in two files' {
     # Two copies of a rule is the failure this split could grow: the index keeps a
     # heading for every transition, so a reference file that keeps one too must be

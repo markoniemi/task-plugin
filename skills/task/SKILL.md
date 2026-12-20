@@ -298,7 +298,7 @@ file now.
 
 **`in_review`, with a request open** — the agent's: reads the request's comments,
 acts on or declines each, replies on the host, and stays `in_review`; see
-`C:/Users/marko/Documents/Git/task-plugin/skills/task/references/pull-request.md` — read that
+`${CLAUDE_PLUGIN_ROOT}/skills/task/references/pull-request.md` — read that
 file now.
 
 **`changes_requested` → `in_review`** — the agent's: fixes what the review asked
