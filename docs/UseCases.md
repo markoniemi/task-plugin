@@ -111,5 +111,5 @@ Three things this case shows that the local one hides:
 `commit_state_changes` does, and it decides two things at once: whether a status
 change is a commit of its own, and where the task file and its brackets live.
 Case A is the key off — no second reader, state with the work. Cases B and C are
-the key on — a second reader, state on `main`. `skills/task/SKILL.md` states the rule in
-**Where the state lives**; this file holds the reason.
+the key on — a second reader, state on `main`. `skills/task/references/branches.md`
+states the rule in **Where the state lives with a branch**; this file holds the reason.

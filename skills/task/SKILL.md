@@ -49,7 +49,7 @@ branch: task/short-description
   means `task`.
 * `branch:` is there when `create_branch` permits a branch (see
   **Configuration**), and always reads `<kind>/<id>`. It **names** the branch and
-  does not assert that it exists yet (see **Lazy branches**). With
+  does not assert that it exists yet (see `references/branches.md`). With
   `create_branch` off the task has no branch and the key is left out.
 * The task file is the source of truth for `status` and `priority`. The brackets in
   `Tasks.md` mirror it; keep them in step (see **Backlog mirror**).
@@ -66,15 +66,9 @@ A backlog heading may name its kind before a colon:
 
 The second has none, and **no prefix means `task`**.
 
-| Kind | Branch |
-| :- | :- |
-| `feature` | `feature/<slug>` |
-| `bug` | `bug/<slug>` |
-| `task` | `task/<slug>` |
-
-Naming the branch is all a kind decides. Whether a plan is required is the
-**status** (see **Transitions**); whether a branch is permitted at all is
-**Configuration**.
+Naming the branch, `<kind>/<slug>`, is all a kind decides. Whether a plan is
+required is the **status** (see **Transitions**); whether a branch is permitted at
+all is **Configuration**.
 
 * Those three are the only kinds, matched case-insensitively. A word that names
   urgency is not one, because nothing here acts on urgency.
@@ -129,23 +123,8 @@ Which copy of those two files is the state, `main`'s or a branch's, is
 ## Where the state lives
 
 A status is written in two places — the task file's frontmatter and the brackets
-that mirror it — and `commit_state_changes` decides which branch holds them:
-
-| | Where the task file and its brackets live | `main` is current |
-| :- | :- | :- |
-| `commit_state_changes: true` | on `main`, always | yes, at every transition |
-| `commit_state_changes: false` | with the work, on the branch while it exists | no — stale from `in_progress` until the merge |
-
-With the key on the branch carries **work only**: it never writes `Tasks.md` or a
-task file, so the bookkeeping happens on `main` — switch to `main`, write the
-status, commit, switch back. Two live branches therefore never collide over
-`Tasks.md`. Anything else under `docs/tasks/`, its `README.md` included, is
-ordinary documentation and travels with the work; `## How to review` and
-`## Result` are part of the task file, so they are written on `main` too, while
-the work they describe sits on the branch.
-
-With the key off nothing writes `docs/tasks/` on `main` between `in_progress` and
-the merge in `approved` → `done`, and that merge is what brings `main` up to date.
+that mirror it. With no branch both live on `main`. With a branch,
+`commit_state_changes` decides which branch holds them: `references/branches.md`.
 
 **Reading it.** `main` is the state. A session standing on the task's own branch
 with the key off is already reading that branch, which needs no rule. Nothing
@@ -165,6 +144,10 @@ Six keys decide what the transitions may do. Four are booleans;
 | `commit_state_changes` | `true` | A status change is a commit of its own. |
 | `pull_request_url` | `""` | Where requests are created and tracked, when `origin` does not say. |
 | `main_branch` | `main` | The branch that holds the state and receives every merge. Wherever this protocol says `main`, it means this branch. |
+
+With `create_branch` on, read
+`${CLAUDE_PLUGIN_ROOT}/skills/task/references/branches.md` now, before any
+transition: which branch holds the state, when a branch is made, and the merge.
 
 Precedence for each key, highest first:
 
@@ -196,13 +179,9 @@ frontmatter block that is not at the very top of `Tasks.md` is not configuration
 
 `create_branch` and `create_pull_request` are a **ceiling, not a default**: `false`
 takes the thing away from every task and nothing per task overrides it, `true` only
-permits it, and which work uses it is this protocol's decision. The other three are
-not ceilings:
+permits it, and which work uses it is this protocol's decision. The others are
+not ceilings; `squash_on_merge` is in `references/branches.md`, and:
 
-* `squash_on_merge` shapes **the one merge this protocol performs itself**, in
-  `approved` → `done` with a branch and no request. Nowhere else: with no branch
-  nothing is merged, and a request is merged and squashed by the host's own
-  settings.
 * `main_branch` is not a permission. It only names the branch the bookkeeping and the
   merges go to, so the commands in the references use it where they say `main`.
 * `pull_request_url` names the host; empty, which it is unless a project says
@@ -216,41 +195,18 @@ not ceilings:
   own:
   * On, the default: commit it when you make it. That commit is what tells
     another agent working the same backlog that the task is taken.
-  * Off: let the next commit that has content carry it, which with a branch is the
-    branch's first commit, so the squash leaves one commit on `main` instead of
-    two. Nothing else left to commit and the change still uncommitted: commit it
-    then, on the branch when the work lives there.
+  * Off: let the next commit that has content carry it. Nothing else left to
+    commit and the change still uncommitted: commit it then, on the branch when
+    the work lives there.
 
-  It decides **where** the bookkeeping lives too (see **Where the state lives**),
-  because a second reader needs both at once: a commit it can see, in the branch
-  it reads. An unattended agent therefore needs the key on, which is why it
-  defaults on. Off never means rewriting history either — a status change already
-  committed stays its own commit, and nothing is reset, amended or force-pushed to
-  collapse it.
+  With a branch it decides **where** the bookkeeping lives too (see
+  **Where the state lives**). Off never means rewriting history — a status change
+  already committed stays its own commit, and nothing is reset, amended or
+  force-pushed to collapse it.
 
 `create_pull_request: true` with `create_branch: false` is a contradiction: there
 is no branch to open a request from. Report it and stop rather than resolving it
 either way.
-
-## Lazy branches
-
-With `create_branch` on, the branch is not made when a task reaches
-`in_progress`, but at the first moment there is **something to commit**: create
-the branch named in `branch:`, switch to it, commit there. The branch starts at
-`origin/<main_branch>` when the remote has that branch, and at local `<main_branch>`
-only when it does not. Local `main` can hold status commits nothing has pushed, and a
-branch cut from it would carry them into the request. Fetch before cutting, so
-`origin/<main_branch>` is current.
-
-What that first commit holds depends on `commit_state_changes`. With the key on
-the status change is already committed on `main`, so the first commit is work and
-the branch never writes `Tasks.md` or a task file. With the key off a status change
-alone is not something to commit, so the first commit is the one that carries it
-(see **Configuration** and **Where the state lives**).
-
-A task that writes no code — a decision record — therefore never creates a branch
-at all, and reaching `done` has nothing to merge. That is why `branch:` names a
-branch and **does not assert** that it exists.
 
 ## Transitions
 

@@ -469,8 +469,8 @@ Test-Case 'main_branch names the state branch, defaults to main, and is validate
     $impl = Get-Content -Raw -Path (Join-Path $root 'skills/task/references/implementing.md')
     $prs = Get-Content -Raw -Path (Join-Path $root 'skills/task/references/pull-request.md')
     Assert-True ($impl -match [regex]::Escape('git merge origin/<main_branch>')) 'implementing.md must merge origin/<main_branch>, not local main'
-    $protocol = Get-Content -Raw -Path (Join-Path $root 'skills/task/SKILL.md')
-    Assert-True ($protocol -match [regex]::Escape('`origin/<main_branch>` when the remote has that branch')) 'Lazy branches must cut the branch from origin/<main_branch>'
+    $protocol = Get-ProtocolText
+    Assert-True ($protocol -match ([regex]::Escape('`origin/<main_branch>` when the remote has that branch') -replace '\\ ', '\s+')) 'Lazy branches must cut the branch from origin/<main_branch>'
     Assert-True ($prs -match [regex]::Escape('--base <main_branch>')) 'pull-request.md must open the request against <main_branch>'
 }
 
@@ -643,12 +643,17 @@ Test-Case 'clean-tasks is one commit for the whole cleanup' {
 Test-Case 'the sections the other skills point at still exist' {
     # Cutting prose is cheap to get wrong: these headings are referred to by name,
     # from this file and from the other three skills.
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
-    foreach ($section in @('Task files', 'Kinds', 'Creating a task', 'Backlog mirror',
-                           'Where the state lives', 'Configuration', 'Lazy branches',
-                           'Transitions')) {
-        $found = $body -match ('(?m)^##\s+' + [regex]::Escape($section) + '\s*$')
-        Assert-True $found "the protocol lost its '$section' section"
+    $sections = @{
+        'skills/task/SKILL.md'               = @('Task files', 'Kinds', 'Creating a task', 'Backlog mirror',
+                                                 'Where the state lives', 'Configuration', 'Transitions')
+        'skills/task/references/branches.md' = @('Where the state lives with a branch', 'Lazy branches', 'The merge')
+    }
+    foreach ($path in $sections.Keys) {
+        $body = (Get-Content (Join-Path $root $path) -Raw) -replace "`r`n", "`n"
+        foreach ($section in $sections[$path]) {
+            $found = $body -match ('(?m)^##\s+' + [regex]::Escape($section) + '\s*$')
+            Assert-True $found "$path lost its '$section' section"
+        }
     }
 }
 
@@ -669,8 +674,13 @@ Test-Case 'every skill file stays within its budget' {
     # byte per line: measure with (Get-Item <path>).Length on a clean tree, never on
     # a working copy whose line endings you have changed, or the number moves under
     # you by the file's line count.
+    #
+    # SKILL.md is 14,392 since the branch rules moved into references/branches.md,
+    # which only a project with create_branch on reads. Its ceiling came down with
+    # it, so the room freed is spent deliberately rather than by drift.
     $budget = @{
-        'skills/task/SKILL.md'                        = 17000
+        'skills/task/SKILL.md'                        = 14600
+        'skills/task/references/branches.md'          =  3100
         'skills/next-task/SKILL.md'                   =  2600
         'skills/clean-tasks/SKILL.md'                 =  2600
         'skills/init/SKILL.md'                        =  2300
@@ -686,24 +696,26 @@ Test-Case 'every skill file stays within its budget' {
     $whole = (Get-ProtocolFile | ForEach-Object { (Get-Item $_).Length } | Measure-Object -Sum).Sum
     # pull-request.md doubled when the host's review outcome moved into it, and the
     # whole budget moved with it. That weight is paid only by a run that opens or
-    # reads a request, which is what a reference file is for.
-    Assert-True ($whole -le 28500) "the protocol and its reference files are $whole chars, over the 28500 budget"
+    # reads a request, which is what a reference file is for. branches.md added its
+    # heading and the pointer to it, about 400 chars.
+    Assert-True ($whole -le 29000) "the protocol and its reference files are $whole chars, over the 29000 budget"
 }
 
 Write-Section 'where the state lives'
 
 function Get-ProtocolSection {
-    param([string] $Name)
+    param([string] $Name, [string] $File = 'skills/task/SKILL.md')
 
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    $body = (Get-Content (Join-Path $root $File) -Raw) -replace "`r`n", "`n"
     $found = [regex]::Match($body, '(?s)\n##\s+' + [regex]::Escape($Name) + '\s*\n(.*?)(?=\n##\s)')
     if (-not $found.Success) { return '' }
     return $found.Groups[1].Value
 }
 
 Test-Case 'the protocol states both homes and what picks between them' {
-    $section = Get-ProtocolSection 'Where the state lives'
-    Assert-True ($section.Length -gt 0) 'the protocol has no Where the state lives section'
+    # Only a branch gives the state a second home, so the table lives in branches.md.
+    $section = Get-ProtocolSection 'Where the state lives with a branch' 'skills/task/references/branches.md'
+    Assert-True ($section.Length -gt 0) 'branches.md has no Where the state lives with a branch section'
     Assert-True ($section -match 'commit_state_changes') 'the section must name the key that picks between the homes'
     Assert-True ($section -match '(?m)^\|\s*`commit_state_changes: true`\s*\|\s*on\s+`main`') 'the key on must put the state on main'
     Assert-True ($section -match '(?m)^\|\s*`commit_state_changes: false`\s*\|\s*with the work, on the branch') 'the key off must put the state with the work'
@@ -725,10 +737,22 @@ Test-Case 'the reader rule leaves a reader nothing to guess' {
 }
 
 Test-Case 'the sections that lead to the state rule point at it' {
-    foreach ($name in @('Backlog mirror', 'Configuration', 'Lazy branches')) {
+    foreach ($name in @('Backlog mirror', 'Configuration')) {
         $section = Get-ProtocolSection $name
         Assert-True ($section -match 'Where the state lives') "$name must point at Where the state lives"
     }
+    $lazy = Get-ProtocolSection 'Lazy branches' 'skills/task/references/branches.md'
+    Assert-True ($lazy -match 'Where the state lives') 'Lazy branches must point at Where the state lives'
+    $where = Get-ProtocolSection 'Where the state lives'
+    Assert-True ($where -match 'references/branches\.md') 'Where the state lives must point at branches.md for the two homes'
+}
+
+Test-Case 'the protocol sends a project with branches to branches.md' {
+    # The rules a branch needs are read only on this line's word, so a project with
+    # branches on that skipped it would cut branches from the wrong base and keep
+    # the state on the wrong branch, with nothing failing.
+    $config = Get-ProtocolSection 'Configuration'
+    Assert-True ($config -match '(?s)`create_branch`\s+on,\s+read\s+`\$\{CLAUDE_PLUGIN_ROOT\}/skills/task/references/branches\.md`\s+now') 'Configuration must say to read branches.md now when create_branch is on'
 }
 
 Write-Section 'the transitions index'
@@ -1180,9 +1204,8 @@ Test-Case 'a task file with no kind: key is a task' {
 
 Test-Case 'the protocol names the three kinds and what each branch is called' {
     $body = Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw
-    foreach ($kind in $script:TaskKinds) {
-        Assert-True ($body -match [regex]::Escape("$kind/<slug>")) "the protocol must say a $kind branch is called $kind/<slug>"
-    }
+    Assert-True ($body -match [regex]::Escape('`<kind>/<slug>`')) 'the protocol must say a branch is called <kind>/<slug>'
+    Assert-True ($body -match [regex]::Escape("kind: $($script:TaskKinds -join ' | ')")) 'the frontmatter must name the three kinds'
     Assert-True ($body -match 'no\s+prefix\s+means') 'the protocol must state the default kind'
     Assert-True ($body -match 'stripped') 'the protocol must say the prefix is stripped before the slug'
     Assert-True (-not ($body -match 'hotfix/<slug>')) 'hotfix is not a kind and has no branch of its own'
@@ -1294,7 +1317,7 @@ Test-Case 'the human-facing files name the plan review gate' {
 }
 
 Test-Case 'the branch is created only when there is something to commit' {
-    $body = (Get-Content (Join-Path $root 'skills/task/SKILL.md') -Raw) -replace "`r`n", "`n"
+    $body = Get-ProtocolText
     Assert-True ($body -match 'something\s+to\s+commit') 'the protocol must create the branch lazily'
     Assert-True ($body -match 'does\s+not\s+assert') 'branch: must name the branch without asserting it exists'
 }

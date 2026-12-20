@@ -36,7 +36,9 @@ file: [hard-coded-path-to-pull-request-md.md](hard-coded-path-to-pull-request-md
 - Fix: `${CLAUDE_PLUGIN_ROOT}/skills/task/references/pull-request.md`.
 - A test in `tests/Test-Plugin.ps1` should assert that no skill file names an absolute path, so the next one fails the suite.
 
-### move the branch rules into a reference [draft, high]
+### move the branch rules into a reference [done, high]
+
+file: [move-the-branch-rules-into-a-reference.md](move-the-branch-rules-into-a-reference.md)
 
 - `skills/task/SKILL.md` is 16870 bytes against the 17000-byte budget, and loads whole on every `/task:task`. About 130 lines of it matter only with `create_branch` on: **Where the state lives**, most of **Configuration**, **Lazy branches**, and the branch half of **Kinds**.
 - A project with `create_branch: false` (ewsslib, dark-factory-plugin) pays for all of it on every call and uses none of it.

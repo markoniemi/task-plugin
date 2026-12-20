@@ -16,10 +16,9 @@ rejects a plan does it at `plan_review`, by setting `planning` again or `draft`;
 `planned` with the plan section deleted reads as a waiver instead.
 
 Write the code, the **unit tests** and the documentation the change makes wrong.
-With `create_branch` on, that work goes on the task's branch, made when there is
-something to commit (see **Lazy branches**). With `create_branch` off, leave
-`branch:` out of the task file's frontmatter and commit everything on `main`. No
-later step audits the documentation.
+With `create_branch` on, it goes on the task's branch (see **Lazy branches** in
+`branches.md`). With it off, leave `branch:` out of the task file's frontmatter and
+commit everything on `main`. No later step audits the documentation.
 
 **`in_progress` → `in_review`** — the implementation is committed and ready to be
 read. With `create_pull_request` off, nothing is pushed and nothing is opened: set

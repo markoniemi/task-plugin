@@ -34,7 +34,8 @@ marketplaces are blocked, at the cost of updating by hand.
 The protocol itself — the task file shape, the statuses and an index of the
 transitions — is `skills/task/SKILL.md`. Each transition the agent runs has its
 detail in `skills/task/references/`, read when that transition is the one being
-run, so a task operation pays for one transition instead of nine.
+run, so a task operation pays for one transition instead of nine. The rules a
+branch needs are there too, in `branches.md`, read only with `create_branch` on.
 
 ## What a project using the plugin keeps
 
