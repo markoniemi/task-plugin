@@ -84,7 +84,7 @@ file: [name-which-transitions-are-status-only.md](name-which-transitions-are-sta
 
 - is it possible to add a link to pr in task file when pr is done?
 
-### workflow skills [plan_review, high]
+### workflow skills [planning, high]
 
 file: [workflow-skills.md](workflow-skills.md)
 

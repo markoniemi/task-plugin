@@ -1,6 +1,6 @@
 ---
 id: workflow-skills
-status: plan_review
+status: planning
 priority: high
 kind: task
 ---
