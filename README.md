@@ -171,7 +171,7 @@ CLI is absent, which on a runner it is.
 
 ## Decisions
 
-Five decisions taken after the work had been planned out, so the reasoning is
+Seven decisions taken after the work had been planned out, so the reasoning is
 worth more than the conclusion.
 
 **No documentation of its own.** `skills/task/SKILL.md` is the single source of
@@ -227,6 +227,17 @@ shrinking the protocol buys tokens and de-duplicating the READMEs buys correctne
 and they are not the same job. When shortening either, **cut duplication, not
 explanation**: the sentences giving reasons are there because the bare rule was
 misapplied first.
+
+**One trunk, no epic branches.** `main_branch` renames the trunk, so a project on
+`master` or `develop` runs the protocol unchanged. A second level of branches —
+feature into epic, epic into `main` by a human — is not a different name for the
+trunk but a different shape, and it stays out until a project needs it.
+
+**The agent never pushes `main`.** A task branch is cut from `origin/<main_branch>`,
+not from local `main`, so the unpushed status commits on `main` never reach a
+request's diff. The alternative — the agent pushes `main` before every request —
+was simpler, but it would take the push out of the human's hands, and that push is
+where the human decides what `main` publishes.
 
 ## This repository's own backlog
 
