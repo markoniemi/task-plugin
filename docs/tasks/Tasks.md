@@ -28,23 +28,6 @@ Priorities are `high` | `medium` | `low`.
 ## Backlog
 
 
-### bug: hard-coded path to pull-request.md [done, high]
-
-file: [hard-coded-path-to-pull-request-md.md](hard-coded-path-to-pull-request-md.md)
-
-- `skills/task/SKILL.md`, the **`in_review`, with a request open** transition (about line 301), names `C:/Users/marko/Documents/Git/task-plugin/skills/task/references/pull-request.md`. Every other transition uses `${CLAUDE_PLUGIN_ROOT}`. On any other machine the agent is told to read a file that does not exist when it handles comments on a request.
-- Fix: `${CLAUDE_PLUGIN_ROOT}/skills/task/references/pull-request.md`.
-- A test in `tests/Test-Plugin.ps1` should assert that no skill file names an absolute path, so the next one fails the suite.
-
-### move the branch rules into a reference [done, high]
-
-file: [move-the-branch-rules-into-a-reference.md](move-the-branch-rules-into-a-reference.md)
-
-- `skills/task/SKILL.md` is 16870 bytes against the 17000-byte budget, and loads whole on every `/task:task`. About 130 lines of it matter only with `create_branch` on: **Where the state lives**, most of **Configuration**, **Lazy branches**, and the branch half of **Kinds**.
-- A project with `create_branch: false` (ewsslib, dark-factory-plugin) pays for all of it on every call and uses none of it.
-- Move them to `skills/task/references/branches.md`, read only when `create_branch` is on, the way the transitions already name their reference files. Keep in `SKILL.md` the key table with defaults and one line per key, so a project without branches still knows what the keys are.
-- Check that `next-task`, `clean-tasks` and dark-factory's `run-factory` and `factory-status`, which cite **Where the state lives** by name, still point at the right file.
-
 ### feature: acceptance checks in the plan [draft, medium]
 
 - Related to `workflow skills` (its option 2, a self-check before `in_review`); may be folded into it.
@@ -100,50 +83,6 @@ file: [name-which-transitions-are-status-only.md](name-which-transitions-are-sta
 ### link to pr [draft, medium]
 
 - is it possible to add a link to pr in task file when pr is done?
-
-### respond to comments in pr [done, medium]
-
-file: [respond-to-comments-in-pr.md](respond-to-comments-in-pr.md)
-
-- what if there are comments in pr, how to feed them back to ai? Should ai read comments from pr and act on them?
-
-### task: the task file is the only status, brackets mirror it [cancelled, medium]
-
-file: [the-task-file-is-the-only-status-brackets-mirror-it.md](the-task-file-is-the-only-status-brackets-mirror-it.md)
-
-The Backlog mirror rule says a human's bracket change is copied into the task file.
-That makes the brackets a second source of truth, and it is not how humans work: the
-human always sets the task file, and the brackets drift when nobody picks the task up.
-
-- The task file is the only place a human sets `status` or `priority`.
-- The brackets are a mirror. Whenever the agent touches the backlog, it rewrites the
-  brackets from the file. A bracket edit is overwritten, not copied.
-- Creating a task still takes `status` and `priority` from the entry's brackets, since
-  the entry is the only source before a file exists. After that the file wins.
-- Keep the kind rule: a changed heading prefix is still reported as a mismatch and
-  stopped on, because a branch name is fixed once it exists.
-- Depends on nothing here. The factory side is `bracket mirror follows the task file`
-  in `dark-factory-plugin`, which implements the rewrite.
-- Verification: a test that edits a bracket by hand and asserts the mirror step
-  rewrites it from the file.
-
-### config for branch [done, high]
-
-file: [config-for-branch.md](config-for-branch.md)
-
-- older repos may use master, not main
-- some workflows use 'develop' branch to keep main clean
-- some project may use epic branch where feature are merged, and epics are merged into main only by human
-- how to overcome this? have a config for main branch name? 'main_branch'? would this also change factory plugin?
-
-### push main branch [done, high]
-
-file: [push-main-branch.md](push-main-branch.md)
-
-- Evidence: in interface-log the factory stopped at every request. Opening one pushes the task branch, and that branch carries every unpushed `main` commit under it, so the request diff is polluted. The factory rules say a pass never pushes `main`, so it cannot reach `in_review` unattended while `main` has state commits. A human had to push `main` by hand each time.
-- Options: (1) when a request is opened, the factory pushes `main` first, fast-forward only, then the branch; (2) cut task branches from `origin/<main_branch>` and cherry-pick only the code commits, so `main` never needs a push. Option 1 is simpler; option 2 keeps the human gate on `main`.
-- Decide whether "pushing `main` is the human's" is a deliberate review gate. If it is, option 2. If not, option 1.
-- Verification: a pass with unpushed state commits on `main` reaches `in_review` with a request whose diff contains only the task's code.
 
 ### workflow skills [plan_review, high]
 
